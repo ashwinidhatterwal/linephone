@@ -25,11 +25,13 @@ class ContactsAdapter(
 
     fun filter(query: String) {
         val q = query.trim().lowercase()
+        val qDigits = q.filter { c -> c.isDigit() }
         val filtered = if (q.isEmpty()) {
             allItems
         } else {
             allItems.filter {
-                it.name.lowercase().contains(q) || it.digitsOnly.contains(q.filter { c -> c.isDigit() })
+                it.name.lowercase().contains(q) ||
+                    (qDigits.isNotEmpty() && it.digitsOnly.contains(qDigits))
             }
         }
         submitList(filtered)

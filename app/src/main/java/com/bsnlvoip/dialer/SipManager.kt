@@ -1,7 +1,6 @@
 package com.bsnlvoip.dialer
 
 import android.content.Context
-import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Handler
@@ -17,7 +16,7 @@ import org.linphone.core.RegistrationState
 
 /**
  * Singleton SIP engine wrapper optimized for low CPU & battery:
- * - Relies on Linphone 5.3 native autoIterate (no redundant 20ms Handler polling loop)
+ * - Relies on Linphone 5.3 native autoIterate (no manual 20ms Handler polling loop)
  * - Disables IPv6 for reliable BSNL IPv4 VoIP
  * - Manages proximity sensor wake-lock to prevent accidental cheek taps during calls
  */
@@ -78,12 +77,10 @@ object SipManager {
                         activeCallRawNumber = call.remoteAddress.username ?: ""
                     }
                     stopRingtone()
-                    setAudioModeInCall(true)
                     updateProximitySensor(true)
                 }
                 Call.State.Connected, Call.State.StreamsRunning -> {
                     stopRingtone()
-                    setAudioModeInCall(true)
                     updateProximitySensor(true)
                     if (activeCallStartMs == 0L) {
                         activeCallStartMs = System.currentTimeMillis()
@@ -93,7 +90,6 @@ object SipManager {
                     stopRingtone()
                     if (state == Call.State.Released || state == Call.State.Error) {
                         updateProximitySensor(false)
-                        setAudioModeInCall(false)
                         if (state == Call.State.Released) {
                             val durationSec = if (activeCallStartMs > 0L) {
                                 ((System.currentTimeMillis() - activeCallStartMs) / 1000L).coerceAtLeast(1L)
@@ -130,7 +126,7 @@ object SipManager {
         val c = factory.createCore(null, null, appContext)
         // BSNL FTTH VoIP is strictly IPv4; disabling IPv6 avoids DNS/SDP overhead
         c.isIpv6Enabled = false
-        // Native auto-iterate is far lighter on battery than manual 20ms Handler loops
+        // Native auto-iterate is lighter on battery than manual 20ms Handler loops
         c.isAutoIterateEnabled = true
         c.addListener(coreListener)
         c.start()
@@ -318,14 +314,6 @@ object SipManager {
 
     fun sendDtmf(digit: Char) {
         core?.currentCall?.sendDtmf(digit)
-    }
-
-    private fun setAudioModeInCall(inCall: Boolean) {
-        try {
-            val am = appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-            am.mode = if (inCall) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
-        } catch (_: Exception) {
-        }
     }
 
     private fun updateProximitySensor(activeCall: Boolean) {

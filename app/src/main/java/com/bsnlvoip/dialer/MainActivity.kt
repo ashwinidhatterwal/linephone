@@ -187,7 +187,6 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
     private fun setupDialpad() {
         val rvSuggestions = findViewById<RecyclerView>(R.id.rvSuggestions)
         suggestionsAdapter = SuggestionsAdapter { contact ->
-            // Tap fills the number into the dialpad without auto-calling
             dialDisplay.setText(contact.number)
             updateDialPreviewAndSuggestions()
         }
@@ -471,6 +470,16 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         findViewById<ImageButton>(R.id.btnCallHangup).setOnClickListener { SipManager.hangUpAll() }
     }
 
+    private fun resetCallControlButtons() {
+        btnCallMute.setImageResource(R.drawable.ic_mic)
+        btnCallMute.setBackgroundResource(R.drawable.bg_call_control)
+        txtMuteLabel.text = "Mute"
+        btnCallHold.setBackgroundResource(R.drawable.bg_call_control)
+        txtHoldLabel.text = "Hold"
+        btnCallSpeaker.setBackgroundResource(R.drawable.bg_call_control)
+        txtSpeakerLabel.text = "Speaker"
+    }
+
     private fun requestCall(rawNumber: String, displayName: String?) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
@@ -492,8 +501,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
         if (SipManager.isConfirmCallEnabled(this)) {
             val label = if (!displayName.isNullOrBlank() && displayName != rawNumber) {
-                "$displayName
-$formatted"
+                "$displayName\n$formatted"
             } else {
                 formatted
             }
@@ -545,8 +553,7 @@ $formatted"
         if (call == null || state == null || state == Call.State.Released || state == Call.State.End || state == Call.State.Error) {
             callOverlay.visibility = View.GONE
             dtmfGrid.visibility = View.GONE
-            btnCallHold.setBackgroundResource(R.drawable.bg_call_control)
-            txtHoldLabel.text = "Hold"
+            resetCallControlButtons()
             callConnectedAtMs = 0L
             timerHandler.removeCallbacks(callTimerRunnable)
             return

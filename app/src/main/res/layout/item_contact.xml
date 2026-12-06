@@ -56,7 +56,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Expanded Action Drawer -->
     <LinearLayout
         android:id="@+id/actionDrawer"
         android:layout_width="match_parent"

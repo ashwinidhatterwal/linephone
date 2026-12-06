@@ -189,7 +189,6 @@ object PhoneRepository {
 
     fun lookupContactName(context: Context, number: String): String? {
         if (!hasContactsPermission(context) || number.isBlank()) return null
-        // Fast check in memory cache first
         val targetDigits = number.filter { it.isDigit() }
         if (targetDigits.length >= 7) {
             val suffix = targetDigits.takeLast(10)

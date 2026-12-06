@@ -8,13 +8,13 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // Keep com.bsnlvoip.dialer so v3 updates cleanly over v2 without losing SIP credentials.
+        // Keep com.bsnlvoip.dialer so updates install cleanly without losing SIP credentials.
         // Change to e.g. "com.landlinefi.dialer" before publishing to Google Play.
         applicationId = "com.bsnlvoip.dialer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "3.0"
+        versionCode = 4
+        versionName = "3.1"
 
         // Lite APK: package only ARM native libraries used by real Android phones
         ndk {

@@ -5,7 +5,6 @@
     android:layout_height="match_parent"
     android:background="@color/surface_bg">
 
-    <!-- Main Dialer Shell -->
     <LinearLayout
         android:id="@+id/mainShell"
         android:layout_width="match_parent"
@@ -21,7 +20,6 @@
             app:title="LandlineFi"
             app:titleTextColor="@color/white" />
 
-        <!-- Live SIP Status Strip -->
         <LinearLayout
             android:id="@+id/statusBar"
             android:layout_width="match_parent"
@@ -60,7 +58,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Tab Content Container -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -75,7 +72,6 @@
                 android:paddingHorizontal="16dp"
                 android:paddingBottom="12dp">
 
-                <!-- Live T9 Matching Contacts List (tap fills number, never instant-calls) -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvSuggestions"
                     android:layout_width="match_parent"
@@ -84,7 +80,6 @@
                     android:clipToPadding="false"
                     android:paddingTop="4dp" />
 
-                <!-- Dialed Number Display -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -129,7 +124,6 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <!-- 3x4 Dialpad Grid -->
                 <GridLayout
                     android:id="@+id/dialpadGrid"
                     android:layout_width="wrap_content"
@@ -138,7 +132,6 @@
                     android:columnCount="3"
                     android:rowCount="4" />
 
-                <!-- Big Green Call Button -->
                 <ImageButton
                     android:id="@+id/btnDialCall"
                     android:layout_width="68dp"
@@ -153,7 +146,7 @@
                     android:src="@drawable/ic_call" />
             </LinearLayout>
 
-            <!-- TAB 2: RECENTS (Tap row to expand actions, no accidental calls) -->
+            <!-- TAB 2: RECENTS -->
             <LinearLayout
                 android:id="@+id/tabRecents"
                 android:layout_width="match_parent"
@@ -205,7 +198,7 @@
                     android:paddingBottom="8dp" />
             </LinearLayout>
 
-            <!-- TAB 3: CONTACTS (Tap row to expand actions, no accidental calls) -->
+            <!-- TAB 3: CONTACTS -->
             <LinearLayout
                 android:id="@+id/tabContacts"
                 android:layout_width="match_parent"
@@ -260,7 +253,6 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Bottom Navigation -->
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottomNav"
             android:layout_width="match_parent"
@@ -318,7 +310,6 @@
             android:textColor="#7DD3FC"
             android:textSize="16sp" />
 
-        <!-- Expandable In-Call DTMF Keypad -->
         <GridLayout
             android:id="@+id/dtmfGrid"
             android:layout_width="wrap_content"
@@ -333,7 +324,6 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Active Call Controls (Mute / Hold / Keypad / Speaker) -->
         <LinearLayout
             android:id="@+id/activeControlsRow"
             android:layout_width="match_parent"
@@ -451,7 +441,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Bottom Action Buttons (Answer / End) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
