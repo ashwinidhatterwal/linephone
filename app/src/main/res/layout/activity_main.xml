@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface_bg">
@@ -24,7 +25,7 @@
             android:id="@+id/statusBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#E8F0FE"
+            android:background="@color/status_strip_bg"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
@@ -53,7 +54,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Auto 0: ON"
-                android:textColor="@color/primary"
+                android:textColor="@color/accent_teal"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -63,7 +64,7 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- TAB 1: KEYPAD + T9 SMART SUGGESTIONS -->
+            <!-- TAB 1: KEYPAD + T9 SUGGESTIONS -->
             <LinearLayout
                 android:id="@+id/tabKeypad"
                 android:layout_width="match_parent"
@@ -101,6 +102,7 @@
                         android:inputType="phone"
                         android:maxLines="1"
                         android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary"
                         android:textSize="30sp"
                         android:textStyle="bold" />
 
@@ -118,7 +120,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:paddingBottom="8dp"
+                    android:paddingBottom="6dp"
                     android:text=""
                     android:textColor="@color/accent_teal"
                     android:textSize="13sp"
@@ -160,7 +162,7 @@
                     android:paddingHorizontal="16dp"
                     android:paddingTop="10dp"
                     android:paddingBottom="6dp"
-                    android:text="Tap a call to view actions (prevents accidental calls)"
+                    android:text="Tap any call to expand actions (prevents accidental calls)"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -198,7 +200,7 @@
                     android:paddingBottom="8dp" />
             </LinearLayout>
 
-            <!-- TAB 3: CONTACTS -->
+            <!-- TAB 3: CONTACTS + FAVORITES STRIP -->
             <LinearLayout
                 android:id="@+id/tabContacts"
                 android:layout_width="match_parent"
@@ -210,13 +212,45 @@
                     android:id="@+id/searchContacts"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
-                    android:layout_margin="12dp"
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="6dp"
                     android:background="@drawable/bg_search_box"
                     android:hint="Search contacts or numbers..."
                     android:inputType="text"
                     android:maxLines="1"
                     android:paddingHorizontal="18dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
                     android:textSize="15sp" />
+
+                <!-- Favorites Section (visible when at least 1 favorite is pinned) -->
+                <LinearLayout
+                    android:id="@+id/favoritesContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="FAVORITES"
+                        android:textColor="@color/accent_teal"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvFavorites"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipToPadding="false"
+                        android:paddingHorizontal="12dp"
+                        android:paddingBottom="6dp" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/contactsPermissionBox"
@@ -275,9 +309,9 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="16dp"
             android:text="LandlineFi VoIP"
-            android:textColor="#64748B"
+            android:textColor="#94A3B8"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -324,6 +358,7 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
+        <!-- Active Call Controls (Mute / Hold / Keypad / Audio Route) -->
         <LinearLayout
             android:id="@+id/activeControlsRow"
             android:layout_width="match_parent"
@@ -421,17 +456,17 @@
                 android:orientation="vertical">
 
                 <ImageButton
-                    android:id="@+id/btnCallSpeaker"
+                    android:id="@+id/btnCallAudio"
                     android:layout_width="56dp"
                     android:layout_height="56dp"
                     android:background="@drawable/bg_call_control"
-                    android:contentDescription="Speaker"
+                    android:contentDescription="Audio Route"
                     android:padding="15dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_speaker" />
 
                 <TextView
-                    android:id="@+id/txtSpeakerLabel"
+                    android:id="@+id/txtAudioLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"

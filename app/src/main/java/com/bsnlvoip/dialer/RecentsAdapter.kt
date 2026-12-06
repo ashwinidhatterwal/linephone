@@ -53,7 +53,6 @@ class RecentsAdapter(
         holder.typeIcon.setImageResource(iconRes)
         holder.actionDrawer.visibility = if (isExpanded) View.VISIBLE else View.GONE
 
-        // Tapping a recent row expands actions instead of calling immediately
         holder.rowHeader.setOnClickListener {
             val prevId = expandedId
             expandedId = if (isExpanded) null else item.id

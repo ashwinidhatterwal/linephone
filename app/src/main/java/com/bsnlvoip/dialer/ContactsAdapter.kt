@@ -4,15 +4,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 
 class ContactsAdapter(
+    private val isFavCheck: (ContactItem) -> Boolean,
     private val onCallClick: (ContactItem) -> Unit,
     private val onEditClick: (ContactItem) -> Unit,
-    private val onCopyClick: (ContactItem) -> Unit
+    private val onFavClick: (ContactItem) -> Unit,
+    private val onSpeedDialClick: (ContactItem) -> Unit
 ) : ListAdapter<ContactItem, ContactsAdapter.VH>(DIFF) {
 
     private var allItems: List<ContactItem> = emptyList()
@@ -46,13 +49,15 @@ class ContactsAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = getItem(position)
         val isExpanded = item.id == expandedId
+        val fav = isFavCheck(item)
 
         holder.avatar.text = item.name.firstOrNull()?.uppercase() ?: "#"
         holder.name.text = item.name
         holder.number.text = item.number
+        holder.favStar.visibility = if (fav) View.VISIBLE else View.GONE
+        holder.btnFav.text = if (fav) "Unpin" else "Pin"
         holder.actionDrawer.visibility = if (isExpanded) View.VISIBLE else View.GONE
 
-        // Tapping the row only expands/collapses the action bar — prevents accidental calls
         holder.rowHeader.setOnClickListener {
             val prevId = expandedId
             expandedId = if (isExpanded) null else item.id
@@ -66,7 +71,12 @@ class ContactsAdapter(
 
         holder.btnCall.setOnClickListener { onCallClick(item) }
         holder.btnEdit.setOnClickListener { onEditClick(item) }
-        holder.btnCopy.setOnClickListener { onCopyClick(item) }
+        holder.btnFav.setOnClickListener {
+            onFavClick(item)
+            val pos = holder.bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos)
+        }
+        holder.btnSpeed.setOnClickListener { onSpeedDialClick(item) }
     }
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
@@ -75,9 +85,11 @@ class ContactsAdapter(
         val avatar: TextView = view.findViewById(R.id.tvAvatar)
         val name: TextView = view.findViewById(R.id.tvContactName)
         val number: TextView = view.findViewById(R.id.tvContactNumber)
+        val favStar: ImageView = view.findViewById(R.id.ivFavStar)
         val btnCall: Button = view.findViewById(R.id.btnActionCall)
         val btnEdit: Button = view.findViewById(R.id.btnActionEdit)
-        val btnCopy: Button = view.findViewById(R.id.btnActionCopy)
+        val btnFav: Button = view.findViewById(R.id.btnActionFav)
+        val btnSpeed: Button = view.findViewById(R.id.btnActionSpeed)
     }
 
     companion object {

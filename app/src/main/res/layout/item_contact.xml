@@ -21,7 +21,7 @@
             android:background="@drawable/bg_avatar"
             android:gravity="center"
             android:text="A"
-            android:textColor="@color/primary"
+            android:textColor="@color/avatar_text"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -54,6 +54,14 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/ivFavStar"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="Favorite"
+            android:src="@drawable/ic_star"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout
@@ -63,7 +71,7 @@
         android:background="@color/expanded_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="12dp"
         android:paddingVertical="8dp"
         android:visibility="gone">
 
@@ -71,28 +79,38 @@
             android:id="@+id/btnActionCall"
             android:layout_width="0dp"
             android:layout_height="40dp"
-            android:layout_weight="1.2"
+            android:layout_weight="1.1"
             android:backgroundTint="@color/call_green"
             android:text="Call"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnActionEdit"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
             android:layout_height="40dp"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:text="Keypad"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnActionCopy"
+            android:id="@+id/btnActionFav"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="4dp"
-            android:text="Copy"
-            android:textSize="13sp" />
+            android:layout_marginStart="2dp"
+            android:minWidth="48dp"
+            android:text="Pin"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnActionSpeed"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:minWidth="48dp"
+            android:text="Key"
+            android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

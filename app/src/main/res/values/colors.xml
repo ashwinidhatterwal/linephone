@@ -8,10 +8,13 @@
     <color name="status_ok">#2E7D32</color>
     <color name="status_pending">#F59E0B</color>
     <color name="status_err">#C62828</color>
+    <color name="status_strip_bg">#E8F0FE</color>
     <color name="surface_bg">#F5F7FA</color>
     <color name="card_bg">#FFFFFF</color>
     <color name="expanded_bg">#EEF4FF</color>
     <color name="dial_key_bg">#EDF1F7</color>
+    <color name="avatar_bg">#D6E4FF</color>
+    <color name="avatar_text">#0D47A1</color>
     <color name="text_primary">#181C20</color>
     <color name="text_secondary">#5B6470</color>
     <color name="divider">#E3E7EE</color>

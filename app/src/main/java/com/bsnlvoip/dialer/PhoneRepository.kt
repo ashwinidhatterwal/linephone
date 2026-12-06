@@ -29,10 +29,6 @@ data class RecentCallItem(
     val durationSec: Long
 )
 
-/**
- * Off-main-thread repository for phone Contacts & Call Log.
- * Keeps UI smooth even with large directories and precomputes T9 search keys once.
- */
 object PhoneRepository {
 
     private val ioExecutor = Executors.newSingleThreadExecutor()

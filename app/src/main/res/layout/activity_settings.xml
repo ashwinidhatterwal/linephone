@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface_bg"
@@ -16,8 +17,10 @@
         app:titleTextColor="@color/white" />
 
     <ScrollView
+        android:id="@+id/settingsScroll"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:clipToPadding="false">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -29,18 +32,44 @@
                 android:id="@+id/settingsStatusText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="#E8F0FE"
+                android:background="@color/status_strip_bg"
                 android:padding="12dp"
                 android:text="Status: Checking..."
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
+            <!-- ISP QUICK PRESET -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
+                android:text="ISP QUICK PRESET"
+                android:textColor="@color/accent_teal"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Connection Profile">
+
+                <AutoCompleteTextView
+                    android:id="@+id/dropdownPreset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none"
+                    android:text="BSNL FTTH (India)" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- SIP ACCOUNT -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
                 android:text="SIP ACCOUNT"
-                android:textColor="@color/primary"
+                android:textColor="@color/accent_teal"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -101,12 +130,85 @@
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- BACKGROUND & HOME WI-FI -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="BACKGROUND &amp; HOME WI-FI"
+                android:textColor="@color/accent_teal"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchBackgroundService"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:checked="true"
+                android:text="Keep active in background"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Runs a lightweight foreground service so your phone rings for incoming landline calls even when locked."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchWifiOnly"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:checked="true"
+                android:text="Auto-toggle on Wi-Fi only"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Automatically connects on Wi-Fi and disconnects on mobile data to save battery."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Home Wi-Fi Name (optional)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etHomeWifi"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textNoSuggestions"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUseCurrentWifi"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Current" />
+            </LinearLayout>
+
+            <!-- DIALER PREFERENCES -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="DIALER PREFERENCES"
-                android:textColor="@color/primary"
+                android:textColor="@color/accent_teal"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -135,21 +237,39 @@
                 android:text="Ask confirmation before calling"
                 android:textSize="15sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Extra safeguard: shows a quick confirmation dialog before dialing."
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchKeypadTones"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:checked="true"
                 android:text="Dialpad touch tones"
                 android:textSize="15sp" />
+
+            <!-- APPEARANCE -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="APPEARANCE"
+                android:textColor="@color/accent_teal"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Theme">
+
+                <AutoCompleteTextView
+                    android:id="@+id/dropdownTheme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none"
+                    android:text="System Default" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveRegister"
@@ -164,6 +284,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="10dp"
+                android:layout_marginBottom="16dp"
                 android:text="Disconnect / Unregister" />
         </LinearLayout>
     </ScrollView>
