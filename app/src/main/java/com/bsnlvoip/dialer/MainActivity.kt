@@ -1,10 +1,15 @@
 package com.bsnlvoip.dialer
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -12,6 +17,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -20,6 +26,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -34,6 +41,7 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity(), SipManager.Listener {
 
+    private lateinit var bottomNav: BottomNavigationView
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
     private lateinit var autoZeroBadge: TextView
@@ -44,12 +52,14 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
     private lateinit var dialDisplay: EditText
     private lateinit var dialPreviewText: TextView
+    private lateinit var suggestionsAdapter: SuggestionsAdapter
 
     private lateinit var rvRecents: RecyclerView
     private lateinit var recentsPermissionBox: View
     private lateinit var recentsAdapter: RecentsAdapter
 
     private lateinit var rvContacts: RecyclerView
+    private lateinit var searchContacts: EditText
     private lateinit var contactsPermissionBox: View
     private lateinit var contactsAdapter: ContactsAdapter
 
@@ -61,12 +71,16 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
     private lateinit var activeControlsRow: View
     private lateinit var btnCallMute: ImageButton
     private lateinit var txtMuteLabel: TextView
+    private lateinit var btnCallHold: ImageButton
+    private lateinit var txtHoldLabel: TextView
     private lateinit var btnCallSpeaker: ImageButton
     private lateinit var txtSpeakerLabel: TextView
     private lateinit var btnCallAnswer: ImageButton
 
+    private var toneGenerator: ToneGenerator? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var callConnectedAtMs: Long = 0L
+
     private val callTimerRunnable = object : Runnable {
         override fun run() {
             if (callConnectedAtMs > 0L) {
@@ -102,6 +116,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             }
         }
 
+        bottomNav = findViewById(R.id.bottomNav)
         statusDot = findViewById(R.id.statusDot)
         statusText = findViewById(R.id.statusText)
         autoZeroBadge = findViewById(R.id.autoZeroBadge)
@@ -127,7 +142,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         SipManager.addListener(this)
         updateRegistrationUi(SipManager.lastRegState, SipManager.lastRegMessage)
         autoZeroBadge.text = if (SipManager.isAutoZeroEnabled(this)) "Auto 0: ON" else "Auto 0: OFF"
-        updateDialPreview()
+        updateDialPreviewAndSuggestions()
         refreshCallOverlay(SipManager.currentCall(), SipManager.currentCall()?.state)
         refreshRecents()
         refreshContacts()
@@ -139,8 +154,16 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        try {
+            toneGenerator?.release()
+            toneGenerator = null
+        } catch (_: Exception) {
+        }
+        super.onDestroy()
+    }
+
     private fun setupBottomNav() {
-        val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNav)
         bottomNav.setOnItemSelectedListener { item ->
             tabKeypad.visibility = View.GONE
             tabRecents.visibility = View.GONE
@@ -162,6 +185,15 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
     }
 
     private fun setupDialpad() {
+        val rvSuggestions = findViewById<RecyclerView>(R.id.rvSuggestions)
+        suggestionsAdapter = SuggestionsAdapter { contact ->
+            // Tap fills the number into the dialpad without auto-calling
+            dialDisplay.setText(contact.number)
+            updateDialPreviewAndSuggestions()
+        }
+        rvSuggestions.layoutManager = LinearLayoutManager(this)
+        rvSuggestions.adapter = suggestionsAdapter
+
         val grid = findViewById<GridLayout>(R.id.dialpadGrid)
         val keys = listOf(
             "1" to "", "2" to "ABC", "3" to "DEF",
@@ -170,8 +202,8 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             "*" to "", "0" to "+", "#" to ""
         )
 
-        val keySizePx = dpToPx(74)
-        val keyMarginPx = dpToPx(8)
+        val keySizePx = dpToPx(70)
+        val keyMarginPx = dpToPx(7)
 
         keys.forEach { (digit, letters) ->
             val keyLayout = LinearLayout(this).apply {
@@ -184,7 +216,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
             val tvDigit = TextView(this).apply {
                 text = digit
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
                 setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
                 gravity = Gravity.CENTER
             }
@@ -201,14 +233,17 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             }
 
             keyLayout.setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                playKeyTone(digit[0])
                 dialDisplay.append(digit)
-                updateDialPreview()
+                updateDialPreviewAndSuggestions()
             }
 
             if (digit == "0") {
                 keyLayout.setOnLongClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     dialDisplay.append("+")
-                    updateDialPreview()
+                    updateDialPreviewAndSuggestions()
                     true
                 }
             }
@@ -226,41 +261,81 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             val current = dialDisplay.text.toString()
             if (current.isNotEmpty()) {
                 dialDisplay.setText(current.dropLast(1))
-                updateDialPreview()
+                updateDialPreviewAndSuggestions()
             }
         }
         btnBackspace.setOnLongClickListener {
             dialDisplay.setText("")
-            updateDialPreview()
+            updateDialPreviewAndSuggestions()
             true
         }
 
         findViewById<ImageButton>(R.id.btnDialCall).setOnClickListener {
             val raw = dialDisplay.text.toString().trim()
             if (raw.isNotEmpty()) {
-                initiateCall(raw)
+                requestCall(raw, null)
             }
         }
     }
 
-    private fun updateDialPreview() {
+    private fun playKeyTone(digit: Char) {
+        if (!SipManager.isKeypadTonesEnabled(this)) return
+        try {
+            if (toneGenerator == null) {
+                toneGenerator = ToneGenerator(AudioManager.STREAM_DTMF, 65)
+            }
+            val tone = when (digit) {
+                '0' -> ToneGenerator.TONE_DTMF_0
+                '1' -> ToneGenerator.TONE_DTMF_1
+                '2' -> ToneGenerator.TONE_DTMF_2
+                '3' -> ToneGenerator.TONE_DTMF_3
+                '4' -> ToneGenerator.TONE_DTMF_4
+                '5' -> ToneGenerator.TONE_DTMF_5
+                '6' -> ToneGenerator.TONE_DTMF_6
+                '7' -> ToneGenerator.TONE_DTMF_7
+                '8' -> ToneGenerator.TONE_DTMF_8
+                '9' -> ToneGenerator.TONE_DTMF_9
+                '*' -> ToneGenerator.TONE_DTMF_S
+                '#' -> ToneGenerator.TONE_DTMF_P
+                else -> return
+            }
+            toneGenerator?.startTone(tone, 80)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun updateDialPreviewAndSuggestions() {
         val raw = dialDisplay.text.toString().trim()
         if (raw.isEmpty()) {
             dialPreviewText.text = ""
+            suggestionsAdapter.submitList(emptyList())
             return
         }
         val formatted = SipManager.formatForBsnl(raw, SipManager.isAutoZeroEnabled(this))
-        dialPreviewText.text = if (formatted != raw) {
-            "BSNL will dial: $formatted"
-        } else {
-            ""
-        }
+        dialPreviewText.text = if (formatted != raw) "Will dial: $formatted" else ""
+        suggestionsAdapter.submitList(PhoneRepository.searchT9(raw))
+    }
+
+    private fun loadNumberIntoKeypad(number: String) {
+        dialDisplay.setText(number)
+        updateDialPreviewAndSuggestions()
+        bottomNav.selectedItemId = R.id.nav_keypad
+    }
+
+    private fun copyNumber(number: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Phone Number", number))
+        Toast.makeText(this, "Copied $number", Toast.LENGTH_SHORT).show()
     }
 
     private fun setupRecents() {
         rvRecents = findViewById(R.id.rvRecents)
         recentsPermissionBox = findViewById(R.id.recentsPermissionBox)
-        recentsAdapter = RecentsAdapter { item -> initiateCall(item.number) }
+        recentsAdapter = RecentsAdapter(
+            onCallClick = { item -> requestCall(item.number, item.name) },
+            onEditClick = { item -> loadNumberIntoKeypad(item.number) },
+            onCopyClick = { item -> copyNumber(item.number) }
+        )
 
         rvRecents.layoutManager = LinearLayoutManager(this)
         rvRecents.adapter = recentsAdapter
@@ -275,7 +350,9 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         if (PhoneRepository.hasCallLogPermission(this)) {
             recentsPermissionBox.visibility = View.GONE
             rvRecents.visibility = View.VISIBLE
-            recentsAdapter.submitList(PhoneRepository.loadRecentCalls(this))
+            PhoneRepository.loadRecentCallsAsync(this) { list ->
+                recentsAdapter.submitList(list)
+            }
         } else {
             recentsPermissionBox.visibility = View.VISIBLE
             rvRecents.visibility = View.GONE
@@ -284,14 +361,19 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
     private fun setupContacts() {
         rvContacts = findViewById(R.id.rvContacts)
+        searchContacts = findViewById(R.id.searchContacts)
         contactsPermissionBox = findViewById(R.id.contactsPermissionBox)
-        contactsAdapter = ContactsAdapter { item -> initiateCall(item.number) }
+        contactsAdapter = ContactsAdapter(
+            onCallClick = { item -> requestCall(item.number, item.name) },
+            onEditClick = { item -> loadNumberIntoKeypad(item.number) },
+            onCopyClick = { item -> copyNumber(item.number) }
+        )
 
         rvContacts.layoutManager = LinearLayoutManager(this)
         rvContacts.adapter = contactsAdapter
         rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
 
-        findViewById<EditText>(R.id.searchContacts).addTextChangedListener(object : TextWatcher {
+        searchContacts.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 contactsAdapter.filter(s?.toString().orEmpty())
@@ -308,7 +390,10 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         if (PhoneRepository.hasContactsPermission(this)) {
             contactsPermissionBox.visibility = View.GONE
             rvContacts.visibility = View.VISIBLE
-            contactsAdapter.submitList(PhoneRepository.loadContacts(this))
+            PhoneRepository.loadContactsAsync(this) { list ->
+                contactsAdapter.setFullList(list, searchContacts.text?.toString().orEmpty())
+                updateDialPreviewAndSuggestions()
+            }
         } else {
             contactsPermissionBox.visibility = View.VISIBLE
             rvContacts.visibility = View.GONE
@@ -324,21 +409,26 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         activeControlsRow = findViewById(R.id.activeControlsRow)
         btnCallMute = findViewById(R.id.btnCallMute)
         txtMuteLabel = findViewById(R.id.txtMuteLabel)
+        btnCallHold = findViewById(R.id.btnCallHold)
+        txtHoldLabel = findViewById(R.id.txtHoldLabel)
         btnCallSpeaker = findViewById(R.id.btnCallSpeaker)
         txtSpeakerLabel = findViewById(R.id.txtSpeakerLabel)
         btnCallAnswer = findViewById(R.id.btnCallAnswer)
 
         val dtmfDigits = listOf('1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#')
-        val btnSize = dpToPx(58)
+        val btnSize = dpToPx(56)
         val margin = dpToPx(6)
         dtmfDigits.forEach { ch ->
             val btn = TextView(this).apply {
                 text = ch.toString()
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
                 background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_call_control)
-                setOnClickListener { SipManager.sendDtmf(ch) }
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    SipManager.sendDtmf(ch)
+                }
             }
             val p = GridLayout.LayoutParams().apply {
                 width = btnSize
@@ -361,6 +451,14 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             txtMuteLabel.text = if (muted) "Unmute" else "Mute"
         }
 
+        btnCallHold.setOnClickListener {
+            val held = SipManager.toggleHold()
+            btnCallHold.setBackgroundResource(
+                if (held) R.drawable.bg_call_control_active else R.drawable.bg_call_control
+            )
+            txtHoldLabel.text = if (held) "Resume" else "Hold"
+        }
+
         btnCallSpeaker.setOnClickListener {
             val speakerOn = SipManager.toggleSpeaker()
             btnCallSpeaker.setBackgroundResource(
@@ -373,7 +471,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         findViewById<ImageButton>(R.id.btnCallHangup).setOnClickListener { SipManager.hangUpAll() }
     }
 
-    private fun initiateCall(rawNumber: String) {
+    private fun requestCall(rawNumber: String, displayName: String?) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -389,12 +487,34 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             return
         }
 
+        val formatted = SipManager.formatForBsnl(rawNumber, SipManager.isAutoZeroEnabled(this))
+        if (formatted.isEmpty()) return
+
+        if (SipManager.isConfirmCallEnabled(this)) {
+            val label = if (!displayName.isNullOrBlank() && displayName != rawNumber) {
+                "$displayName
+$formatted"
+            } else {
+                formatted
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Call via LandlineFi?")
+                .setMessage(label)
+                .setPositiveButton("Call") { _, _ -> executeCall(rawNumber) }
+                .setNegativeButton("Cancel", null)
+                .show()
+        } else {
+            executeCall(rawNumber)
+        }
+    }
+
+    private fun executeCall(rawNumber: String) {
         val dialed = SipManager.placeCall(this, rawNumber)
         if (dialed == null) {
             Toast.makeText(this, "Unable to place call. Check SIP settings.", Toast.LENGTH_SHORT).show()
         } else {
             dialDisplay.setText("")
-            updateDialPreview()
+            updateDialPreviewAndSuggestions()
         }
     }
 
@@ -411,7 +531,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
     private fun updateRegistrationUi(state: RegistrationState, message: String) {
         val (dotColor, label) = when (state) {
-            RegistrationState.Ok -> ContextCompat.getColor(this, R.color.status_ok) to "SIP: Registered"
+            RegistrationState.Ok -> ContextCompat.getColor(this, R.color.status_ok) to "SIP: Ready"
             RegistrationState.Progress -> ContextCompat.getColor(this, R.color.status_pending) to "SIP: Connecting..."
             RegistrationState.Failed -> ContextCompat.getColor(this, R.color.status_err) to "SIP: Failed ($message)"
             RegistrationState.Cleared -> ContextCompat.getColor(this, R.color.status_err) to "SIP: Disconnected"
@@ -425,6 +545,8 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         if (call == null || state == null || state == Call.State.Released || state == Call.State.End || state == Call.State.Error) {
             callOverlay.visibility = View.GONE
             dtmfGrid.visibility = View.GONE
+            btnCallHold.setBackgroundResource(R.drawable.bg_call_control)
+            txtHoldLabel.text = "Hold"
             callConnectedAtMs = 0L
             timerHandler.removeCallbacks(callTimerRunnable)
             return
@@ -447,12 +569,16 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             when (state) {
                 Call.State.OutgoingInit, Call.State.OutgoingProgress -> callStateLabel.text = "Dialing..."
                 Call.State.OutgoingRinging -> callStateLabel.text = "Ringing..."
+                Call.State.Paused, Call.State.Pausing -> {
+                    timerHandler.removeCallbacks(callTimerRunnable)
+                    callStateLabel.text = "On Hold"
+                }
                 Call.State.Connected, Call.State.StreamsRunning -> {
                     if (callConnectedAtMs == 0L) {
                         callConnectedAtMs = System.currentTimeMillis()
-                        timerHandler.removeCallbacks(callTimerRunnable)
-                        timerHandler.post(callTimerRunnable)
                     }
+                    timerHandler.removeCallbacks(callTimerRunnable)
+                    timerHandler.post(callTimerRunnable)
                 }
                 else -> callStateLabel.text = state.name
             }

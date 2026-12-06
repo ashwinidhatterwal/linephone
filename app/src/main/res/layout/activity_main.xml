@@ -17,9 +17,9 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:background="@color/primary"
-            app:title="BSNL VoIP"
-            app:titleTextColor="@color/white"
-            app:menu="@menu/menu_toolbar" />
+            app:menu="@menu/menu_toolbar"
+            app:title="LandlineFi"
+            app:titleTextColor="@color/white" />
 
         <!-- Live SIP Status Strip -->
         <LinearLayout
@@ -55,7 +55,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Auto 0: ON"
-                android:textColor="@color/primary_dark"
+                android:textColor="@color/primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -66,14 +66,23 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- TAB 1: KEYPAD -->
+            <!-- TAB 1: KEYPAD + T9 SMART SUGGESTIONS -->
             <LinearLayout
                 android:id="@+id/tabKeypad"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:gravity="bottom"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="12dp">
+
+                <!-- Live T9 Matching Contacts List (tap fills number, never instant-calls) -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvSuggestions"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:clipToPadding="false"
+                    android:paddingTop="4dp" />
 
                 <!-- Dialed Number Display -->
                 <LinearLayout
@@ -81,8 +90,8 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="8dp"
-                    android:paddingBottom="8dp">
+                    android:paddingHorizontal="4dp"
+                    android:paddingTop="4dp">
 
                     <EditText
                         android:id="@+id/dialDisplay"
@@ -97,7 +106,7 @@
                         android:inputType="phone"
                         android:maxLines="1"
                         android:textColor="@color/text_primary"
-                        android:textSize="32sp"
+                        android:textSize="30sp"
                         android:textStyle="bold" />
 
                     <ImageButton
@@ -114,12 +123,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:paddingBottom="12dp"
+                    android:paddingBottom="8dp"
                     android:text=""
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="@color/accent_teal"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-                <!-- 3x4 Dialpad Grid (populated cleanly in code for crisp styling) -->
+                <!-- 3x4 Dialpad Grid -->
                 <GridLayout
                     android:id="@+id/dialpadGrid"
                     android:layout_width="wrap_content"
@@ -131,26 +141,35 @@
                 <!-- Big Green Call Button -->
                 <ImageButton
                     android:id="@+id/btnDialCall"
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_circle_green"
                     android:contentDescription="Call"
                     android:elevation="4dp"
-                    android:padding="18dp"
+                    android:padding="17dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_call" />
             </LinearLayout>
 
-            <!-- TAB 2: RECENTS (Phone Call History) -->
+            <!-- TAB 2: RECENTS (Tap row to expand actions, no accidental calls) -->
             <LinearLayout
                 android:id="@+id/tabRecents"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
                 android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="6dp"
+                    android:text="Tap a call to view actions (prevents accidental calls)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
                 <LinearLayout
                     android:id="@+id/recentsPermissionBox"
@@ -165,7 +184,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:text="Allow Call Log permission to share your phone's call history here."
+                        android:text="Allow Call Log permission to view your phone's recent calls here."
                         android:textColor="@color/text_secondary"
                         android:textSize="15sp" />
 
@@ -180,12 +199,13 @@
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvRecents"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
                     android:clipToPadding="false"
-                    android:paddingVertical="4dp" />
+                    android:paddingBottom="8dp" />
             </LinearLayout>
 
-            <!-- TAB 3: CONTACTS (Phone Directory) -->
+            <!-- TAB 3: CONTACTS (Tap row to expand actions, no accidental calls) -->
             <LinearLayout
                 android:id="@+id/tabContacts"
                 android:layout_width="match_parent"
@@ -196,14 +216,13 @@
                 <EditText
                     android:id="@+id/searchContacts"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="46dp"
                     android:layout_margin="12dp"
-                    android:background="@color/card_bg"
-                    android:elevation="1dp"
+                    android:background="@drawable/bg_search_box"
                     android:hint="Search contacts or numbers..."
                     android:inputType="text"
                     android:maxLines="1"
-                    android:paddingHorizontal="16dp"
+                    android:paddingHorizontal="18dp"
                     android:textSize="15sp" />
 
                 <LinearLayout
@@ -262,10 +281,19 @@
         android:visibility="gone">
 
         <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="LandlineFi VoIP"
+            android:textColor="#64748B"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/callCallerName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="48dp"
+            android:layout_marginTop="28dp"
             android:gravity="center"
             android:text="Calling..."
             android:textColor="@color/white"
@@ -276,7 +304,7 @@
             android:id="@+id/callCallerNumber"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:text=""
             android:textColor="#CBD5E1"
             android:textSize="16sp" />
@@ -285,17 +313,17 @@
             android:id="@+id/callStateLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:text="Connecting..."
-            android:textColor="#93C5FD"
+            android:textColor="#7DD3FC"
             android:textSize="16sp" />
 
-        <!-- Optional In-Call DTMF Keypad -->
+        <!-- Expandable In-Call DTMF Keypad -->
         <GridLayout
             android:id="@+id/dtmfGrid"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             android:columnCount="3"
             android:rowCount="4"
             android:visibility="gone" />
@@ -305,12 +333,12 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Active Call Controls (Mute / Keypad / Speaker) -->
+        <!-- Active Call Controls (Mute / Hold / Keypad / Speaker) -->
         <LinearLayout
             android:id="@+id/activeControlsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="36dp"
+            android:layout_marginBottom="32dp"
             android:gravity="center"
             android:orientation="horizontal">
 
@@ -323,11 +351,11 @@
 
                 <ImageButton
                     android:id="@+id/btnCallMute"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:background="@drawable/bg_call_control"
                     android:contentDescription="Mute"
-                    android:padding="16dp"
+                    android:padding="15dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_mic" />
 
@@ -349,12 +377,39 @@
                 android:orientation="vertical">
 
                 <ImageButton
+                    android:id="@+id/btnCallHold"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/bg_call_control"
+                    android:contentDescription="Hold"
+                    android:padding="15dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pause" />
+
+                <TextView
+                    android:id="@+id/txtHoldLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Hold"
+                    android:textColor="@color/white"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageButton
                     android:id="@+id/btnCallDtmf"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:background="@drawable/bg_call_control"
                     android:contentDescription="Keypad"
-                    android:padding="16dp"
+                    android:padding="15dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_dialpad"
                     app:tint="@color/white" />
@@ -377,11 +432,11 @@
 
                 <ImageButton
                     android:id="@+id/btnCallSpeaker"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:background="@drawable/bg_call_control"
                     android:contentDescription="Speaker"
-                    android:padding="16dp"
+                    android:padding="15dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_speaker" />
 
@@ -400,7 +455,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="32dp"
+            android:layout_marginBottom="28dp"
             android:gravity="center"
             android:orientation="horizontal">
 

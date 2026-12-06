@@ -12,7 +12,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@color/primary"
         app:navigationIconTint="@color/white"
-        app:title="BSNL SIP Settings"
+        app:title="LandlineFi Settings"
         app:titleTextColor="@color/white" />
 
     <ScrollView
@@ -35,10 +35,19 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="SIP ACCOUNT"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="8dp"
                 android:hint="SIP Username (e.g. 911508294932)">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -82,7 +91,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Outbound Proxy IP (optional, e.g. 10.187.1.12)">
+                android:hint="Outbound Proxy IP (optional)">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etSipProxy"
@@ -92,11 +101,20 @@
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="DIALER PREFERENCES"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchAutoZero"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="8dp"
                 android:checked="true"
                 android:text="Auto-prepend 0 for BSNL calls"
                 android:textSize="15sp" />
@@ -104,10 +122,34 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Converts +91 / 10-digit numbers automatically to 0XXXXXXXXXX when calling."
+                android:text="Converts +91 / 10-digit numbers automatically to 0XXXXXXXXXX."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchConfirmCall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:checked="false"
+                android:text="Ask confirmation before calling"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Extra safeguard: shows a quick confirmation dialog before dialing."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchKeypadTones"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:checked="true"
+                android:text="Dialpad touch tones"
+                android:textSize="15sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveRegister"

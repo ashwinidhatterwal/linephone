@@ -8,20 +8,31 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // Keep com.bsnlvoip.dialer so v3 updates cleanly over v2 without losing SIP credentials.
+        // Change to e.g. "com.landlinefi.dialer" before publishing to Google Play.
         applicationId = "com.bsnlvoip.dialer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
+
+        // Lite APK: package only ARM native libraries used by real Android phones
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        debug {
+            isMinifyEnabled = false
         }
     }
 

@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BsnlVoipDialer"
+rootProject.name = "LandlineFi"
 include(":app")

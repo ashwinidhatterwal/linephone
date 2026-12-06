@@ -30,6 +30,8 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
         val etDomain = findViewById<TextInputEditText>(R.id.etSipDomain)
         val etProxy = findViewById<TextInputEditText>(R.id.etSipProxy)
         val switchAutoZero = findViewById<MaterialSwitch>(R.id.switchAutoZero)
+        val switchConfirmCall = findViewById<MaterialSwitch>(R.id.switchConfirmCall)
+        val switchKeypadTones = findViewById<MaterialSwitch>(R.id.switchKeypadTones)
         val btnSave = findViewById<MaterialButton>(R.id.btnSaveRegister)
         val btnUnregister = findViewById<MaterialButton>(R.id.btnUnregister)
 
@@ -39,9 +41,17 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
         etDomain.setText(prefs.getString("domain", ""))
         etProxy.setText(prefs.getString("proxy", ""))
         switchAutoZero.isChecked = SipManager.isAutoZeroEnabled(this)
+        switchConfirmCall.isChecked = SipManager.isConfirmCallEnabled(this)
+        switchKeypadTones.isChecked = SipManager.isKeypadTonesEnabled(this)
 
-        switchAutoZero.setOnCheckedChangeListener { _, isChecked ->
-            SipManager.setAutoZeroEnabled(this, isChecked)
+        switchAutoZero.setOnCheckedChangeListener { _, checked ->
+            SipManager.setAutoZeroEnabled(this, checked)
+        }
+        switchConfirmCall.setOnCheckedChangeListener { _, checked ->
+            SipManager.setConfirmCallEnabled(this, checked)
+        }
+        switchKeypadTones.setOnCheckedChangeListener { _, checked ->
+            SipManager.setKeypadTonesEnabled(this, checked)
         }
 
         btnSave.setOnClickListener {
@@ -55,7 +65,6 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
                 return@setOnClickListener
             }
 
-            SipManager.setAutoZeroEnabled(this, switchAutoZero.isChecked)
             SipManager.registerSip(this, user, pass, domain, proxy)
             Toast.makeText(this, "Registering SIP...", Toast.LENGTH_SHORT).show()
         }
@@ -83,9 +92,7 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
         updateStatus(state, message)
     }
 
-    override fun onCallChanged(call: Call?, state: Call.State?, message: String) {
-        // Handled in MainActivity
-    }
+    override fun onCallChanged(call: Call?, state: Call.State?, message: String) {}
 
     private fun updateStatus(state: RegistrationState, message: String) {
         statusText.text = "Status: $state ($message)"

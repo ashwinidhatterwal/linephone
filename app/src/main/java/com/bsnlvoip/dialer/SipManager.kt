@@ -1,10 +1,12 @@
 package com.bsnlvoip.dialer
 
 import android.content.Context
+import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import org.linphone.core.Account
 import org.linphone.core.AudioDevice
 import org.linphone.core.Call
@@ -13,6 +15,12 @@ import org.linphone.core.CoreListenerStub
 import org.linphone.core.Factory
 import org.linphone.core.RegistrationState
 
+/**
+ * Singleton SIP engine wrapper optimized for low CPU & battery:
+ * - Relies on Linphone 5.3 native autoIterate (no redundant 20ms Handler polling loop)
+ * - Disables IPv6 for reliable BSNL IPv4 VoIP
+ * - Manages proximity sensor wake-lock to prevent accidental cheek taps during calls
+ */
 object SipManager {
 
     interface Listener {
@@ -24,7 +32,8 @@ object SipManager {
     private var core: Core? = null
     private var appContext: Context? = null
     private var ringtone: Ringtone? = null
-    private val handler = Handler(Looper.getMainLooper())
+    private var proximityLock: PowerManager.WakeLock? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = mutableSetOf<Listener>()
 
     var lastRegState: RegistrationState = RegistrationState.None
@@ -37,13 +46,6 @@ object SipManager {
     private var activeCallStartMs: Long = 0L
     private var activeCallDirectionOutgoing: Boolean = false
     private var activeCallRawNumber: String = ""
-
-    private val iterateRunnable = object : Runnable {
-        override fun run() {
-            core?.iterate()
-            handler.postDelayed(this, 20)
-        }
-    }
 
     private val coreListener = object : CoreListenerStub() {
         override fun onAccountRegistrationStateChanged(
@@ -76,30 +78,38 @@ object SipManager {
                         activeCallRawNumber = call.remoteAddress.username ?: ""
                     }
                     stopRingtone()
+                    setAudioModeInCall(true)
+                    updateProximitySensor(true)
                 }
                 Call.State.Connected, Call.State.StreamsRunning -> {
                     stopRingtone()
+                    setAudioModeInCall(true)
+                    updateProximitySensor(true)
                     if (activeCallStartMs == 0L) {
                         activeCallStartMs = System.currentTimeMillis()
                     }
                 }
                 Call.State.End, Call.State.Released, Call.State.Error -> {
                     stopRingtone()
-                    if (state == Call.State.Released) {
-                        val durationSec = if (activeCallStartMs > 0L) {
-                            ((System.currentTimeMillis() - activeCallStartMs) / 1000L).coerceAtLeast(1L)
-                        } else {
-                            0L
-                        }
-                        val numberToLog = activeCallRawNumber.ifEmpty { call.remoteAddress.username ?: "" }
-                        val ctx = appContext
-                        if (ctx != null && numberToLog.isNotEmpty()) {
-                            PhoneRepository.logCallToPhoneHistory(
-                                context = ctx,
-                                number = numberToLog,
-                                outgoing = activeCallDirectionOutgoing,
-                                durationSec = durationSec
-                            )
+                    if (state == Call.State.Released || state == Call.State.Error) {
+                        updateProximitySensor(false)
+                        setAudioModeInCall(false)
+                        if (state == Call.State.Released) {
+                            val durationSec = if (activeCallStartMs > 0L) {
+                                ((System.currentTimeMillis() - activeCallStartMs) / 1000L).coerceAtLeast(1L)
+                            } else {
+                                0L
+                            }
+                            val numberToLog = activeCallRawNumber.ifEmpty { call.remoteAddress.username ?: "" }
+                            val ctx = appContext
+                            if (ctx != null && numberToLog.isNotEmpty()) {
+                                PhoneRepository.logCallToPhoneHistory(
+                                    context = ctx,
+                                    number = numberToLog,
+                                    outgoing = activeCallDirectionOutgoing,
+                                    durationSec = durationSec
+                                )
+                            }
                         }
                         activeCallStartMs = 0L
                         activeCallRawNumber = ""
@@ -116,12 +126,15 @@ object SipManager {
         if (core != null) return
         appContext = context.applicationContext
         val factory = Factory.instance()
-        factory.setDebugMode(true, "BSNL_VOIP")
+        factory.setDebugMode(false, "LandlineFi")
         val c = factory.createCore(null, null, appContext)
+        // BSNL FTTH VoIP is strictly IPv4; disabling IPv6 avoids DNS/SDP overhead
+        c.isIpv6Enabled = false
+        // Native auto-iterate is far lighter on battery than manual 20ms Handler loops
+        c.isAutoIterateEnabled = true
         c.addListener(coreListener)
         c.start()
         core = c
-        handler.post(iterateRunnable)
 
         // Auto-register if credentials are already saved
         val prefs = getPrefs(context)
@@ -131,6 +144,16 @@ object SipManager {
         val proxy = prefs.getString("proxy", "").orEmpty().trim()
         if (user.isNotEmpty() && pass.isNotEmpty() && domain.isNotEmpty()) {
             registerSip(context, user, pass, domain, proxy)
+        }
+    }
+
+    fun onAppForeground() {
+        core?.enterForeground()
+    }
+
+    fun onAppBackground() {
+        if (core?.currentCall == null) {
+            core?.enterBackground()
         }
     }
 
@@ -150,6 +173,20 @@ object SipManager {
 
     fun setAutoZeroEnabled(context: Context, enabled: Boolean) {
         getPrefs(context).edit().putBoolean("auto_zero", enabled).apply()
+    }
+
+    fun isConfirmCallEnabled(context: Context): Boolean =
+        getPrefs(context).getBoolean("confirm_call", false)
+
+    fun setConfirmCallEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean("confirm_call", enabled).apply()
+    }
+
+    fun isKeypadTonesEnabled(context: Context): Boolean =
+        getPrefs(context).getBoolean("keypad_tones", true)
+
+    fun setKeypadTonesEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean("keypad_tones", enabled).apply()
     }
 
     fun formatForBsnl(rawNumber: String, autoZero: Boolean): String {
@@ -251,10 +288,21 @@ object SipManager {
     fun toggleMute(): Boolean {
         val c = core ?: return false
         c.isMicEnabled = !c.isMicEnabled
-        return !c.isMicEnabled // returns true when muted
+        return !c.isMicEnabled
     }
 
     fun isMuted(): Boolean = !(core?.isMicEnabled ?: true)
+
+    fun toggleHold(): Boolean {
+        val call = core?.currentCall ?: return false
+        return if (call.state == Call.State.Paused || call.state == Call.State.Pausing) {
+            call.resume()
+            false
+        } else {
+            call.pause()
+            true
+        }
+    }
 
     fun toggleSpeaker(): Boolean {
         val c = core ?: return false
@@ -264,11 +312,45 @@ object SipManager {
         if (device != null) {
             c.outputAudioDevice = device
         }
+        updateProximitySensor(c.currentCall != null)
         return isSpeakerOn
     }
 
     fun sendDtmf(digit: Char) {
         core?.currentCall?.sendDtmf(digit)
+    }
+
+    private fun setAudioModeInCall(inCall: Boolean) {
+        try {
+            val am = appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            am.mode = if (inCall) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun updateProximitySensor(activeCall: Boolean) {
+        try {
+            val shouldLock = activeCall && !isSpeakerOn
+            if (shouldLock) {
+                if (proximityLock == null) {
+                    val pm = appContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+                    if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
+                        proximityLock = pm.newWakeLock(
+                            PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
+                            "LandlineFi:Proximity"
+                        )
+                    }
+                }
+                if (proximityLock?.isHeld == false) {
+                    proximityLock?.acquire(60 * 60 * 1000L)
+                }
+            } else {
+                if (proximityLock?.isHeld == true) {
+                    proximityLock?.release()
+                }
+            }
+        } catch (_: Exception) {
+        }
     }
 
     private fun startRingtone() {
@@ -291,13 +373,13 @@ object SipManager {
     }
 
     private fun notifyRegistration(state: RegistrationState, message: String) {
-        handler.post {
+        mainHandler.post {
             listeners.toList().forEach { it.onRegistrationChanged(state, message) }
         }
     }
 
     private fun notifyCall(call: Call?, state: Call.State?, message: String) {
-        handler.post {
+        mainHandler.post {
             listeners.toList().forEach { it.onCallChanged(call, state, message) }
         }
     }
