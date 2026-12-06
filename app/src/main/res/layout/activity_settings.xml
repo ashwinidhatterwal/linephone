@@ -7,14 +7,23 @@
     android:background="@color/surface_bg"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/settingsToolbar"
+    <!-- Status-bar-safe wrapper -->
+    <LinearLayout
+        android:id="@+id/settingsTopBarContainer"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
         android:background="@color/primary"
-        app:navigationIconTint="@color/white"
-        app:title="LandlineFi Settings"
-        app:titleTextColor="@color/white" />
+        android:orientation="vertical">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/settingsToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="@android:color/transparent"
+            app:navigationIconTint="@color/white"
+            app:title="LandlineFi Settings"
+            app:titleTextColor="@color/white" />
+    </LinearLayout>
 
     <ScrollView
         android:id="@+id/settingsScroll"
@@ -38,7 +47,6 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
-            <!-- ISP QUICK PRESET -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -63,7 +71,6 @@
                     android:text="BSNL FTTH (India)" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- SIP ACCOUNT -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -130,37 +137,20 @@
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- BACKGROUND & HOME WI-FI -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="BACKGROUND &amp; HOME WI-FI"
+                android:text="HOME WI-FI AUTO-TOGGLE"
                 android:textColor="@color/accent_teal"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchBackgroundService"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:checked="true"
-                android:text="Keep active in background"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Runs a lightweight foreground service so your phone rings for incoming landline calls even when locked."
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchWifiOnly"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="8dp"
                 android:checked="true"
                 android:text="Auto-toggle on Wi-Fi only"
                 android:textSize="15sp" />
@@ -168,7 +158,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Automatically connects on Wi-Fi and disconnects on mobile data to save battery."
+                android:text="Connects automatically on Wi-Fi and disconnects on mobile data to save battery."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
@@ -202,7 +192,6 @@
                     android:text="Current" />
             </LinearLayout>
 
-            <!-- DIALER PREFERENCES -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -246,7 +235,6 @@
                 android:text="Dialpad touch tones"
                 android:textSize="15sp" />
 
-            <!-- APPEARANCE -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -284,7 +272,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="10dp"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="20dp"
                 android:text="Disconnect / Unregister" />
         </LinearLayout>
     </ScrollView>

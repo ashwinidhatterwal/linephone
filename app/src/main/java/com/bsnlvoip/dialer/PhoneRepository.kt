@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
@@ -85,6 +84,14 @@ object PhoneRepository {
             }
         }
         return matches
+    }
+
+    /** Non-blocking in-memory contact name lookup safe to call from the UI thread. */
+    fun lookupContactNameFast(number: String): String? {
+        val targetDigits = number.filter { it.isDigit() }
+        if (targetDigits.length < 7) return null
+        val suffix = targetDigits.takeLast(10)
+        return cachedContacts.firstOrNull { it.digitsOnly.endsWith(suffix) }?.name
     }
 
     private fun loadContactsBlocking(context: Context): List<ContactItem> {
@@ -181,32 +188,6 @@ object PhoneRepository {
         } catch (_: Exception) {
         }
         return result
-    }
-
-    fun lookupContactName(context: Context, number: String): String? {
-        if (!hasContactsPermission(context) || number.isBlank()) return null
-        val targetDigits = number.filter { it.isDigit() }
-        if (targetDigits.length >= 7) {
-            val suffix = targetDigits.takeLast(10)
-            cachedContacts.firstOrNull { it.digitsOnly.endsWith(suffix) }?.let { return it.name }
-        }
-        val uri = Uri.withAppendedPath(
-            ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
-            Uri.encode(number)
-        )
-        try {
-            context.contentResolver.query(
-                uri,
-                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) return cursor.getString(0)
-            }
-        } catch (_: Exception) {
-        }
-        return null
     }
 
     fun logCallToPhoneHistory(

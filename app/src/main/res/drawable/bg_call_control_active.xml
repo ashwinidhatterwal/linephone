@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="@color/call_control_active" />
-</shape>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#60A5FA">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/call_control_active" />
+        </shape>
+    </item>
+</ripple>

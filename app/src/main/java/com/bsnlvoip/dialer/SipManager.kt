@@ -14,7 +14,6 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import org.linphone.core.Account
 import org.linphone.core.AudioDevice
 import org.linphone.core.Call
@@ -24,11 +23,11 @@ import org.linphone.core.Factory
 import org.linphone.core.RegistrationState
 
 /**
- * Singleton SIP engine wrapper:
- * - Uses Linphone 5.3 native autoIterate (no manual 20ms polling loop)
- * - Auto-toggles SIP registration on Wi-Fi / saved Home Wi-Fi SSID
- * - Manages audio focus (pauses music/videos during calls), Bluetooth/Speaker/Earpiece routing,
- *   and proximity sensor screen-off wake lock.
+ * Clean, lightweight SIP engine wrapper:
+ * - Zero permanent background notifications
+ * - Zero proximity-sensor screen-off interference
+ * - Uses Linphone 5.3 native autoIterate, IPv4-only mode, Wi-Fi auto-toggle,
+ *   Bluetooth/Speaker/Earpiece routing, and Audio Focus management.
  */
 object SipManager {
 
@@ -41,7 +40,6 @@ object SipManager {
     private var core: Core? = null
     private var appContext: Context? = null
     private var ringtone: Ringtone? = null
-    private var proximityLock: PowerManager.WakeLock? = null
     private var audioFocusRequest: AudioFocusRequest? = null
     private var networkCallbackRegistered = false
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -89,12 +87,10 @@ object SipManager {
                     }
                     stopRingtone()
                     requestAudioFocus()
-                    updateProximitySensor(true)
                 }
                 Call.State.Connected, Call.State.StreamsRunning -> {
                     stopRingtone()
                     requestAudioFocus()
-                    updateProximitySensor(true)
                     if (activeCallStartMs == 0L) {
                         activeCallStartMs = System.currentTimeMillis()
                     }
@@ -102,7 +98,6 @@ object SipManager {
                 Call.State.End, Call.State.Released, Call.State.Error -> {
                     stopRingtone()
                     if (state == Call.State.Released || state == Call.State.Error) {
-                        updateProximitySensor(false)
                         abandonAudioFocus()
                         if (state == Call.State.Released) {
                             val durationSec = if (activeCallStartMs > 0L) {
@@ -133,11 +128,11 @@ object SipManager {
 
     private val wifiCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            mainHandler.postDelayed({ evaluateNetworkAndRegister() }, 600L)
+            mainHandler.postDelayed({ evaluateNetworkAndRegister() }, 500L)
         }
 
         override fun onLost(network: Network) {
-            mainHandler.postDelayed({ evaluateNetworkAndRegister() }, 600L)
+            mainHandler.postDelayed({ evaluateNetworkAndRegister() }, 500L)
         }
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
@@ -188,11 +183,7 @@ object SipManager {
             }
             val targetSsid = getHomeWifiSsid(ctx)
             lastRegState = RegistrationState.Cleared
-            lastRegMessage = if (targetSsid.isNotEmpty()) {
-                "Waiting for $targetSsid"
-            } else {
-                "Waiting for Wi-Fi"
-            }
+            lastRegMessage = if (targetSsid.isNotEmpty()) "Waiting for $targetSsid" else "Waiting for Wi-Fi"
             notifyRegistration(lastRegState, lastRegMessage)
             return
         }
@@ -243,9 +234,7 @@ object SipManager {
     }
 
     fun onAppBackground() {
-        val ctx = appContext
-        val keepBg = ctx != null && isBackgroundServiceEnabled(ctx)
-        if (!keepBg && core?.currentCall == null) {
+        if (core?.currentCall == null) {
             core?.enterBackground()
         }
     }
@@ -276,9 +265,6 @@ object SipManager {
 
     fun isKeypadTonesEnabled(context: Context): Boolean = getPrefs(context).getBoolean("keypad_tones", true)
     fun setKeypadTonesEnabled(context: Context, enabled: Boolean) = getPrefs(context).edit().putBoolean("keypad_tones", enabled).apply()
-
-    fun isBackgroundServiceEnabled(context: Context): Boolean = getPrefs(context).getBoolean("bg_service", true)
-    fun setBackgroundServiceEnabled(context: Context, enabled: Boolean) = getPrefs(context).edit().putBoolean("bg_service", enabled).apply()
 
     fun isWifiOnlyEnabled(context: Context): Boolean = getPrefs(context).getBoolean("wifi_only", true)
     fun setWifiOnlyEnabled(context: Context, enabled: Boolean) = getPrefs(context).edit().putBoolean("wifi_only", enabled).apply()
@@ -327,7 +313,6 @@ object SipManager {
             .apply()
 
         applySipAccount(user, pass, domain, proxy)
-        SipForegroundService.sync(context)
     }
 
     private fun applySipAccount(user: String, pass: String, domain: String, proxy: String) {
@@ -412,27 +397,44 @@ object SipManager {
 
     fun getAvailableAudioOutputs(): List<AudioDevice> {
         val c = core ?: return emptyList()
-        return c.audioDevices.filter {
-            it.hasCapability(AudioDevice.Capabilities.CapabilityPlay) &&
-                (it.type == AudioDevice.Type.Earpiece ||
-                    it.type == AudioDevice.Type.Speaker ||
-                    it.type == AudioDevice.Type.Bluetooth ||
-                    it.type == AudioDevice.Type.Headset ||
-                    it.type == AudioDevice.Type.Headphones)
-        }.distinctBy { it.type }
+        return try {
+            c.audioDevices.filter {
+                it.hasCapability(AudioDevice.Capabilities.CapabilityPlay) &&
+                    (it.type == AudioDevice.Type.Earpiece ||
+                        it.type == AudioDevice.Type.Speaker ||
+                        it.type == AudioDevice.Type.Bluetooth ||
+                        it.type == AudioDevice.Type.Headset ||
+                        it.type == AudioDevice.Type.Headphones)
+            }.distinctBy { it.type }
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
-    fun currentAudioOutputType(): AudioDevice.Type =
-        core?.outputAudioDevice?.type ?: AudioDevice.Type.Earpiece
+    fun currentAudioOutputType(): AudioDevice.Type {
+        return try {
+            core?.currentCall?.outputAudioDevice?.type
+                ?: core?.outputAudioDevice?.type
+                ?: AudioDevice.Type.Earpiece
+        } catch (_: Exception) {
+            AudioDevice.Type.Earpiece
+        }
+    }
 
     fun selectAudioOutput(device: AudioDevice) {
-        val c = core ?: return
-        c.outputAudioDevice = device
-        updateProximitySensor(c.currentCall != null)
+        try {
+            val c = core ?: return
+            c.currentCall?.outputAudioDevice = device
+            c.outputAudioDevice = device
+        } catch (_: Exception) {
+        }
     }
 
     fun sendDtmf(digit: Char) {
-        core?.currentCall?.sendDtmf(digit)
+        try {
+            core?.currentCall?.sendDtmf(digit)
+        } catch (_: Exception) {
+        }
     }
 
     private fun requestAudioFocus() {
@@ -466,32 +468,6 @@ object SipManager {
             } else {
                 @Suppress("DEPRECATION")
                 am.abandonAudioFocus(null)
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun updateProximitySensor(activeCall: Boolean) {
-        try {
-            val isEarpiece = currentAudioOutputType() == AudioDevice.Type.Earpiece
-            val shouldLock = activeCall && isEarpiece
-            if (shouldLock) {
-                if (proximityLock == null) {
-                    val pm = appContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-                    if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
-                        proximityLock = pm.newWakeLock(
-                            PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
-                            "LandlineFi:Proximity"
-                        )
-                    }
-                }
-                if (proximityLock?.isHeld == false) {
-                    proximityLock?.acquire(60 * 60 * 1000L)
-                }
-            } else {
-                if (proximityLock?.isHeld == true) {
-                    proximityLock?.release()
-                }
             }
         } catch (_: Exception) {
         }

@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -25,45 +26,49 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
 
     private lateinit var statusText: TextView
     private lateinit var etHomeWifi: TextInputEditText
+    private lateinit var dropdownPreset: AutoCompleteTextView
+    private lateinit var dropdownTheme: AutoCompleteTextView
+
+    private val presets = listOf("BSNL FTTH (India)", "Custom SIP")
+    private val themeLabels = listOf("System Default", "Light", "Dark")
+    private val themeKeys = listOf("system", "light", "dark")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
-        // Android 15/16 Edge-to-Edge inset handling
-        val toolbar = findViewById<MaterialToolbar>(R.id.settingsToolbar)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+
+        val topBarContainer = findViewById<View>(R.id.settingsTopBarContainer)
         val scroll = findViewById<View>(R.id.settingsScroll)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settingsRoot)) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            toolbar.setPadding(toolbar.paddingLeft, bars.top, toolbar.paddingRight, toolbar.paddingBottom)
-            scroll.setPadding(scroll.paddingLeft, scroll.paddingTop, scroll.paddingRight, bars.bottom)
+            topBarContainer.setPadding(0, bars.top, 0, 0)
+            scroll.setPadding(0, 0, 0, bars.bottom)
             insets
         }
 
+        val toolbar = findViewById<MaterialToolbar>(R.id.settingsToolbar)
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         toolbar.setNavigationOnClickListener { finish() }
 
         statusText = findViewById(R.id.settingsStatusText)
-        val dropdownPreset = findViewById<AutoCompleteTextView>(R.id.dropdownPreset)
+        dropdownPreset = findViewById(R.id.dropdownPreset)
         val etUser = findViewById<TextInputEditText>(R.id.etSipUser)
         val etPass = findViewById<TextInputEditText>(R.id.etSipPass)
         val etDomain = findViewById<TextInputEditText>(R.id.etSipDomain)
         val etProxy = findViewById<TextInputEditText>(R.id.etSipProxy)
-        val switchBg = findViewById<MaterialSwitch>(R.id.switchBackgroundService)
         val switchWifiOnly = findViewById<MaterialSwitch>(R.id.switchWifiOnly)
         etHomeWifi = findViewById(R.id.etHomeWifi)
         val btnCurrentWifi = findViewById<MaterialButton>(R.id.btnUseCurrentWifi)
         val switchAutoZero = findViewById<MaterialSwitch>(R.id.switchAutoZero)
         val switchConfirmCall = findViewById<MaterialSwitch>(R.id.switchConfirmCall)
         val switchKeypadTones = findViewById<MaterialSwitch>(R.id.switchKeypadTones)
-        val dropdownTheme = findViewById<AutoCompleteTextView>(R.id.dropdownTheme)
+        dropdownTheme = findViewById(R.id.dropdownTheme)
         val btnSave = findViewById<MaterialButton>(R.id.btnSaveRegister)
         val btnUnregister = findViewById<MaterialButton>(R.id.btnUnregister)
 
-        // ISP Presets
-        val presets = listOf("BSNL FTTH (India)", "Custom SIP")
-        dropdownPreset.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, presets))
         dropdownPreset.setText(SipManager.getPreset(this), false)
         dropdownPreset.setOnItemClickListener { _, _, pos, _ ->
             val selected = presets[pos]
@@ -79,10 +84,6 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
             }
         }
 
-        // Theme selector
-        val themeLabels = listOf("System Default", "Light", "Dark")
-        val themeKeys = listOf("system", "light", "dark")
-        dropdownTheme.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, themeLabels))
         val savedThemeIdx = themeKeys.indexOf(SipManager.getThemeMode(this)).coerceAtLeast(0)
         dropdownTheme.setText(themeLabels[savedThemeIdx], false)
         dropdownTheme.setOnItemClickListener { _, _, pos, _ ->
@@ -103,16 +104,11 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
         etProxy.setText(prefs.getString("proxy", ""))
         etHomeWifi.setText(SipManager.getHomeWifiSsid(this))
 
-        switchBg.isChecked = SipManager.isBackgroundServiceEnabled(this)
         switchWifiOnly.isChecked = SipManager.isWifiOnlyEnabled(this)
         switchAutoZero.isChecked = SipManager.isAutoZeroEnabled(this)
         switchConfirmCall.isChecked = SipManager.isConfirmCallEnabled(this)
         switchKeypadTones.isChecked = SipManager.isKeypadTonesEnabled(this)
 
-        switchBg.setOnCheckedChangeListener { _, checked ->
-            SipManager.setBackgroundServiceEnabled(this, checked)
-            SipForegroundService.sync(this)
-        }
         switchWifiOnly.setOnCheckedChangeListener { _, checked ->
             SipManager.setWifiOnlyEnabled(this, checked)
             SipManager.evaluateNetworkAndRegister()
@@ -160,6 +156,12 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
         }
 
         updateStatus(SipManager.lastRegState, SipManager.lastRegMessage)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        dropdownPreset.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, presets))
+        dropdownTheme.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, themeLabels))
     }
 
     private fun fillCurrentWifiSsid() {

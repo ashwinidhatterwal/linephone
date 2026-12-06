@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#1B5E20">
+    android:color="#166534">
     <item>
         <shape android:shape="oval">
             <solid android:color="@color/call_green" />

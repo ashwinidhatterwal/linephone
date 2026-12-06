@@ -2,9 +2,6 @@ package com.bsnlvoip.dialer
 
 import android.content.Context
 
-/**
- * Lightweight store for pinned Favorite contacts and keypad Speed Dial slots (2..9).
- */
 object FavoritesStore {
 
     private const val PREFS = "landlinefi_favorites"
@@ -40,20 +37,10 @@ object FavoritesStore {
             .apply()
     }
 
-    fun clearSpeedDial(context: Context, digit: Char) {
-        prefs(context).edit()
-            .remove("sd_name_$digit")
-            .remove("sd_num_$digit")
-            .apply()
-    }
-
     fun getSpeedDial(context: Context, digit: Char): Pair<String, String>? {
         val p = prefs(context)
         val num = p.getString("sd_num_$digit", null) ?: return null
         val name = p.getString("sd_name_$digit", num) ?: num
         return name to num
     }
-
-    fun hasSpeedDial(context: Context, digit: Char): Boolean =
-        prefs(context).contains("sd_num_$digit")
 }

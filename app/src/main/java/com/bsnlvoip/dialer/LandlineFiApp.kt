@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
-import com.google.android.material.color.DynamicColors
 
 class LandlineFiApp : Application(), Application.ActivityLifecycleCallbacks {
 
@@ -13,7 +12,6 @@ class LandlineFiApp : Application(), Application.ActivityLifecycleCallbacks {
     override fun onCreate() {
         super.onCreate()
         applySavedTheme(this)
-        DynamicColors.applyToActivitiesIfAvailable(this)
         registerActivityLifecycleCallbacks(this)
     }
 

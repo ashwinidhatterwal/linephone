@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1E3A8A</color>
-    <color name="primary_dark">#0F172A</color>
+    <color name="primary">#172B56</color>
+    <color name="primary_dark">#0B1325</color>
     <color name="accent_teal">#2DD4BF</color>
-    <color name="call_green">#2E7D32</color>
+    <color name="call_green">#229A47</color>
     <color name="call_red">#DC2626</color>
     <color name="status_ok">#4ADE80</color>
     <color name="status_pending">#FBBF24</color>
     <color name="status_err">#F87171</color>
-    <color name="status_strip_bg">#1E293B</color>
+    <color name="status_strip_bg">#162033</color>
     <color name="surface_bg">#0B1120</color>
     <color name="card_bg">#111827</color>
     <color name="expanded_bg">#1E293B</color>
-    <color name="dial_key_bg">#1F2937</color>
+    <color name="dial_key_bg">#1C2638</color>
+    <color name="dial_key_stroke">#2B384F</color>
     <color name="avatar_bg">#1E3A8A</color>
     <color name="avatar_text">#BFDBFE</color>
     <color name="text_primary">#F1F5F9</color>
     <color name="text_secondary">#94A3B8</color>
     <color name="divider">#1F2937</color>
-    <color name="call_screen_bg">#020617</color>
     <color name="call_control_bg">#1E293B</color>
     <color name="call_control_active">#2563EB</color>
     <color name="white">#FFFFFF</color>
