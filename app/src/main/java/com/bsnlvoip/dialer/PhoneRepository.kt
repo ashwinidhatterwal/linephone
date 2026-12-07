@@ -70,9 +70,9 @@ object PhoneRepository {
         }
     }
 
-    fun searchT9(queryDigits: String, maxResults: Int = 6): List<ContactItem> {
+    fun searchT9(queryDigits: String, maxResults: Int = 12): List<ContactItem> {
         val q = queryDigits.filter { it.isDigit() }
-        if (q.length < 2) return emptyList()
+        if (q.isEmpty()) return emptyList()
         val list = cachedContacts
         if (list.isEmpty()) return emptyList()
 
@@ -86,7 +86,6 @@ object PhoneRepository {
         return matches
     }
 
-    /** Non-blocking in-memory contact name lookup safe to call from the UI thread. */
     fun lookupContactNameFast(number: String): String? {
         val targetDigits = number.filter { it.isDigit() }
         if (targetDigits.length < 7) return null

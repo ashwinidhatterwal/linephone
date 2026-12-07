@@ -8,15 +8,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // Keep com.bsnlvoip.dialer so updates install cleanly without losing SIP credentials.
-        // Change to e.g. "com.landlinefi.dialer" before publishing to Google Play.
         applicationId = "com.bsnlvoip.dialer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "4.1"
+        versionCode = 7
+        versionName = "4.2"
 
-        // Lite APK: package only ARM native libraries used by real Android phones
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }

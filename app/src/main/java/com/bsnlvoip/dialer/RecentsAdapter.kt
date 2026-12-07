@@ -11,6 +11,9 @@ import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class RecentsAdapter(
     private val onCallClick: (RecentCallItem) -> Unit,
@@ -19,6 +22,8 @@ class RecentsAdapter(
 ) : ListAdapter<RecentCallItem, RecentsAdapter.VH>(DIFF) {
 
     private var expandedId: String? = null
+    private val timeFmt = SimpleDateFormat("h:mm a", Locale.getDefault())
+    private val dateFmt = SimpleDateFormat("MMM dd", Locale.getDefault())
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val view = LayoutInflater.from(parent.context)
@@ -31,19 +36,12 @@ class RecentsAdapter(
         val isExpanded = item.id == expandedId
 
         holder.title.text = item.name
-        val relTime = DateUtils.getRelativeTimeSpanString(
-            item.dateMillis,
-            System.currentTimeMillis(),
-            DateUtils.MINUTE_IN_MILLIS
-        )
-        val durText = if (item.durationSec > 0) {
-            val mins = item.durationSec / 60
-            val secs = item.durationSec % 60
-            if (mins > 0) " • ${mins}m ${secs}s" else " • ${secs}s"
+        holder.subtitle.text = item.number
+        holder.time.text = if (DateUtils.isToday(item.dateMillis)) {
+            timeFmt.format(Date(item.dateMillis))
         } else {
-            ""
+            dateFmt.format(Date(item.dateMillis))
         }
-        holder.subtitle.text = "${item.number} • $relTime$durText"
 
         val iconRes = when (item.type) {
             CallLog.Calls.OUTGOING_TYPE -> R.drawable.ic_call_made
@@ -53,6 +51,7 @@ class RecentsAdapter(
         holder.typeIcon.setImageResource(iconRes)
         holder.actionDrawer.visibility = if (isExpanded) View.VISIBLE else View.GONE
 
+        // Safe expand-before-call prevents accidental dials
         holder.rowHeader.setOnClickListener {
             val prevId = expandedId
             expandedId = if (isExpanded) null else item.id
@@ -75,6 +74,7 @@ class RecentsAdapter(
         val typeIcon: ImageView = view.findViewById(R.id.ivCallType)
         val title: TextView = view.findViewById(R.id.tvRecentTitle)
         val subtitle: TextView = view.findViewById(R.id.tvRecentSubtitle)
+        val time: TextView = view.findViewById(R.id.tvRecentTime)
         val btnCall: Button = view.findViewById(R.id.btnActionCall)
         val btnEdit: Button = view.findViewById(R.id.btnActionEdit)
         val btnCopy: Button = view.findViewById(R.id.btnActionCopy)

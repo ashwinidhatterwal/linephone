@@ -1,25 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#0F3D8C</color>
-    <color name="primary_dark">#09285E</color>
-    <color name="accent_teal">#00897B</color>
-    <color name="call_green">#229A47</color>
+    <color name="primary">#0F62FE</color>
+    <color name="accent_teal">#0D9488</color>
+    <color name="call_green">#16A34A</color>
+    <color name="call_green_glass">#E616A34A</color>
     <color name="call_red">#DC2626</color>
     <color name="status_ok">#16A34A</color>
     <color name="status_pending">#D97706</color>
     <color name="status_err">#DC2626</color>
-    <color name="status_strip_bg">#EAF1FB</color>
-    <color name="surface_bg">#F6F8FB</color>
-    <color name="card_bg">#FFFFFF</color>
-    <color name="expanded_bg">#EEF4FF</color>
-    <color name="dial_key_bg">#E6ECF5</color>
-    <color name="dial_key_stroke">#D5DFEE</color>
-    <color name="avatar_bg">#D6E4FF</color>
-    <color name="avatar_text">#0F3D8C</color>
-    <color name="text_primary">#111827</color>
-    <color name="text_secondary">#5B6574</color>
-    <color name="divider">#E2E8F0</color>
-    <color name="call_control_bg">#243247</color>
-    <color name="call_control_active">#1D64EC</color>
+
+    <!-- Soft airy light canvas so glassy translucent surfaces pop -->
+    <color name="bg_grad_start">#EBF3FE</color>
+    <color name="bg_grad_mid">#F4F8FD</color>
+    <color name="bg_grad_end">#E6F4F3</color>
+
+    <!-- Glassy translucent surfaces -->
+    <color name="glass_surface">#C8FFFFFF</color>
+    <color name="glass_surface_strong">#E0FFFFFF</color>
+    <color name="glass_key_fill">#ADFFFFFF</color>
+    <color name="glass_stroke">#E6FFFFFF</color>
+    <color name="glass_stroke_subtle">#240F172A</color>
+    <color name="glass_ripple">#220F62FE</color>
+    <color name="expanded_bg">#D9EBF5FF</color>
+
+    <color name="avatar_bg">#D8E9FF</color>
+    <color name="avatar_text">#0F4C81</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="divider">#1A0F172A</color>
+    <color name="nav_active">#16A34A</color>
+    <color name="nav_inactive">#64748B</color>
+    <color name="nav_indicator">#2216A34A</color>
+
+    <!-- Call Screen -->
+    <color name="call_control_bg">#28FFFFFF</color>
+    <color name="call_control_active">#0F62FE</color>
     <color name="white">#FFFFFF</color>
 </resources>

@@ -22,12 +22,14 @@ class FavoritesAdapter(
         val item = getItem(position)
         holder.avatar.text = item.name.firstOrNull()?.uppercase() ?: "#"
         holder.name.text = item.name
+        holder.number.text = item.number
         holder.itemView.setOnClickListener { onFavTap(item) }
     }
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
         val avatar: TextView = view.findViewById(R.id.tvFavAvatar)
         val name: TextView = view.findViewById(R.id.tvFavName)
+        val number: TextView = view.findViewById(R.id.tvFavNumber)
     }
 
     companion object {

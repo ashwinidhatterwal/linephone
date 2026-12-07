@@ -20,12 +20,14 @@ class SuggestionsAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = getItem(position)
+        holder.avatar.text = item.name.firstOrNull()?.uppercase() ?: "#"
         holder.name.text = item.name
         holder.number.text = item.number
         holder.itemView.setOnClickListener { onSelect(item) }
     }
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val avatar: TextView = view.findViewById(R.id.tvSugAvatar)
         val name: TextView = view.findViewById(R.id.tvSugName)
         val number: TextView = view.findViewById(R.id.tvSugNumber)
     }

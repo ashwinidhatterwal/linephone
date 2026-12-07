@@ -1,10 +1,10 @@
-# LandlineFi — Fiber Wi-Fi Landline Dialer (v4.1)
+# LandlineFi — Fiber Wi-Fi Landline Dialer (v4.2)
 
-Clean, lightweight Android Wi-Fi dialer for FTTH/fiber landline VoIP connections (BSNL FTTH & custom SIP), targeting Android 16 (API 36).
+Modern light-glass Android Wi-Fi dialer for BSNL FTTH and custom SIP landlines.
 
-## Fixes & Polish in v4.1
-- **Fixed Edge-to-Edge Toolbar Overlap:** Top toolbar and gear icon now sit cleanly below the status bar on Android 15/16 with zero clipping.
-- **Fixed Crash/Minimize When Calling:** Removed the Android 14+ `CallStyle` foreground-notification crash and permanent silent notification.
-- **Polished Full-Screen Calling UI:** Opens immediately when dialing with caller avatar, live call timer, Mute, Hold, expandable DTMF keypad (with digit preview), and Speaker/Bluetooth audio picker.
-- **No Proximity Sensor Screen-Off:** Removed proximity wake-lock completely; screen stays reliably visible during calls.
-- **UI & Stability Refinements:** Perfectly centered auto-sizing dialpad display, higher-contrast dialpad keys, tappable SIP status bar, non-blocking contact lookups, empty states, and safe back-button handling.
+## What's New in v4.2
+- **Combined Dial Screen (Zero Wasted Space):** Recent call history sits directly above a compact, collapsible frosted-glass keypad and automatically switches to live T9 contact matches as you type.
+- **Light Glassy Translucent UI:** Soft airy gradient canvas with translucent frosted-glass keypad buttons, cards, status pill, and bottom bar.
+- **One-Handed Bottom Controls:** Hide/Show Keypad, Green Call button (tapping when empty recalls your last dialed number), and Backspace all sit together in the bottom row.
+- **Dial · Contacts · Favorites Tabs:** Dedicated Favorites tab with pinned contacts and a Speed Dial (`2`–`9`) summary card.
+- **Bug-Free Polish:** Accidental-tap protection on all lists, full-screen calling UI with Mute/Hold/DTMF/Speaker-Bluetooth picker, no permanent silent notification, and no proximity-sensor screen-off interference.

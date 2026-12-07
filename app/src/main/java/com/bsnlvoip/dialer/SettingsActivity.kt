@@ -2,6 +2,7 @@ package com.bsnlvoip.dialer
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -30,14 +31,16 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
     private lateinit var dropdownTheme: AutoCompleteTextView
 
     private val presets = listOf("BSNL FTTH (India)", "Custom SIP")
-    private val themeLabels = listOf("System Default", "Light", "Dark")
-    private val themeKeys = listOf("system", "light", "dark")
+    private val themeLabels = listOf("Light (Glassy)", "Dark", "System Default")
+    private val themeKeys = listOf("light", "dark", "system")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isNight
 
         val topBarContainer = findViewById<View>(R.id.settingsTopBarContainer)
         val scroll = findViewById<View>(R.id.settingsScroll)
@@ -73,15 +76,14 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
         dropdownPreset.setOnItemClickListener { _, _, pos, _ ->
             val selected = presets[pos]
             SipManager.setPreset(this, selected)
-            if (selected.startsWith("BSNL")) {
-                switchAutoZero.isChecked = true
-                SipManager.setAutoZeroEnabled(this, true)
-                Toast.makeText(this, "BSNL FTTH preset applied (Auto-0 ON)", Toast.LENGTH_SHORT).show()
-            } else {
-                switchAutoZero.isChecked = false
-                SipManager.setAutoZeroEnabled(this, false)
-                Toast.makeText(this, "Custom SIP preset applied (Auto-0 OFF)", Toast.LENGTH_SHORT).show()
-            }
+            val autoZero = selected.startsWith("BSNL")
+            switchAutoZero.isChecked = autoZero
+            SipManager.setAutoZeroEnabled(this, autoZero)
+            Toast.makeText(
+                this,
+                if (autoZero) "BSNL FTTH preset (Auto-0 ON)" else "Custom SIP preset (Auto-0 OFF)",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         val savedThemeIdx = themeKeys.indexOf(SipManager.getThemeMode(this)).coerceAtLeast(0)
@@ -90,9 +92,9 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
             val key = themeKeys[pos]
             SipManager.setThemeMode(this, key)
             val nightMode = when (key) {
-                "light" -> AppCompatDelegate.MODE_NIGHT_NO
                 "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                "system" -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                else -> AppCompatDelegate.MODE_NIGHT_NO
             }
             AppCompatDelegate.setDefaultNightMode(nightMode)
         }
@@ -204,6 +206,6 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
     override fun onCallChanged(call: Call?, state: Call.State?, message: String) {}
 
     private fun updateStatus(state: RegistrationState, message: String) {
-        statusText.text = "Status: $state ($message)"
+        statusText.text = "SIP Status: $state ($message)"
     }
 }

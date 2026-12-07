@@ -22,13 +22,6 @@ import org.linphone.core.CoreListenerStub
 import org.linphone.core.Factory
 import org.linphone.core.RegistrationState
 
-/**
- * Clean, lightweight SIP engine wrapper:
- * - Zero permanent background notifications
- * - Zero proximity-sensor screen-off interference
- * - Uses Linphone 5.3 native autoIterate, IPv4-only mode, Wi-Fi auto-toggle,
- *   Bluetooth/Speaker/Earpiece routing, and Audio Focus management.
- */
 object SipManager {
 
     interface Listener {
@@ -183,7 +176,7 @@ object SipManager {
             }
             val targetSsid = getHomeWifiSsid(ctx)
             lastRegState = RegistrationState.Cleared
-            lastRegMessage = if (targetSsid.isNotEmpty()) "Waiting for $targetSsid" else "Waiting for Wi-Fi"
+            lastRegMessage = if (targetSsid.isNotEmpty()) "Waiting: $targetSsid" else "Wi-Fi Only"
             notifyRegistration(lastRegState, lastRegMessage)
             return
         }
@@ -275,7 +268,8 @@ object SipManager {
     fun getPreset(context: Context): String = getPrefs(context).getString("preset", "BSNL FTTH (India)").orEmpty()
     fun setPreset(context: Context, preset: String) = getPrefs(context).edit().putString("preset", preset).apply()
 
-    fun getThemeMode(context: Context): String = getPrefs(context).getString("theme_mode", "system").orEmpty()
+    // Default to Light glassy theme as requested
+    fun getThemeMode(context: Context): String = getPrefs(context).getString("theme_mode", "light").orEmpty()
     fun setThemeMode(context: Context, mode: String) = getPrefs(context).edit().putString("theme_mode", mode).apply()
 
     fun formatForBsnl(rawNumber: String, autoZero: Boolean): String {
@@ -346,7 +340,7 @@ object SipManager {
         c.clearAccounts()
         c.clearAllAuthInfo()
         lastRegState = RegistrationState.Cleared
-        lastRegMessage = "Disconnected"
+        lastRegMessage = "Offline"
         notifyRegistration(lastRegState, lastRegMessage)
     }
 

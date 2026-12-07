@@ -39,9 +39,9 @@ class LandlineFiApp : Application(), Application.ActivityLifecycleCallbacks {
         fun applySavedTheme(app: Application) {
             val mode = SipManager.getThemeMode(app)
             val nightMode = when (mode) {
-                "light" -> AppCompatDelegate.MODE_NIGHT_NO
                 "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                "system" -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                else -> AppCompatDelegate.MODE_NIGHT_NO
             }
             AppCompatDelegate.setDefaultNightMode(nightMode)
         }

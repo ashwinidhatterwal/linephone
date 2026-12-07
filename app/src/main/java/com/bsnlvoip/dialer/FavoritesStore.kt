@@ -43,4 +43,12 @@ object FavoritesStore {
         val name = p.getString("sd_name_$digit", num) ?: num
         return name to num
     }
+
+    fun getAllSpeedDials(context: Context): List<Pair<Char, Pair<String, String>>> {
+        val list = mutableListOf<Pair<Char, Pair<String, String>>>()
+        for (d in '2'..'9') {
+            getSpeedDial(context, d)?.let { list.add(d to it) }
+        }
+        return list
+    }
 }
