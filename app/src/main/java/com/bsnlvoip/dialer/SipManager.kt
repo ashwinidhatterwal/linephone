@@ -1,6 +1,13 @@
 package com.bsnlvoip.dialer
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -14,6 +21,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import org.linphone.core.Account
 import org.linphone.core.AudioDevice
 import org.linphone.core.Call
@@ -22,6 +30,13 @@ import org.linphone.core.CoreListenerStub
 import org.linphone.core.Factory
 import org.linphone.core.RegistrationState
 
+/**
+ * SIP engine wrapper with:
+ * - Smart ear-only proximity screen-off: turns screen off ONLY when close to ear on Earpiece,
+ *   wakes immediately when hand-held or on Speaker/Bluetooth, and permanently disables screen-off
+ *   for the rest of the call if the user presses the Power button to wake the screen.
+ * - Background SIP persistence across minimize, screen lock, and app close.
+ */
 object SipManager {
 
     interface Listener {
@@ -38,6 +53,15 @@ object SipManager {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = mutableSetOf<Listener>()
 
+    // Smart Proximity & Power-Button Override State
+    private var proximityLock: PowerManager.WakeLock? = null
+    private var sensorManager: SensorManager? = null
+    private var proximitySensor: Sensor? = null
+    private var isProximityNear: Boolean = false
+    private var proximityMonitoringActive: Boolean = false
+    private var proximityDisabledForCall: Boolean = false
+    private var screenReceiverRegistered: Boolean = false
+
     var lastRegState: RegistrationState = RegistrationState.None
         private set
     var lastRegMessage: String = "Not configured"
@@ -46,6 +70,29 @@ object SipManager {
     private var activeCallStartMs: Long = 0L
     private var activeCallDirectionOutgoing: Boolean = false
     private var activeCallRawNumber: String = ""
+
+    private val proximitySensorListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val maxRange = proximitySensor?.maximumRange ?: 5f
+            val near = event.values[0] < maxRange.coerceAtMost(5f)
+            if (near != isProximityNear) {
+                isProximityNear = near
+                applyProximityLockState()
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
+
+    private val screenOnReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_ON && isCallOngoing()) {
+                // User pressed the Power button to wake the screen during a call:
+                // permanently disable proximity screen-off for the remainder of this call.
+                disableProximityForCurrentCall()
+            }
+        }
+    }
 
     private val coreListener = object : CoreListenerStub() {
         override fun onAccountRegistrationStateChanged(
@@ -70,6 +117,7 @@ object SipManager {
                     activeCallDirectionOutgoing = false
                     activeCallRawNumber = call.remoteAddress.username ?: ""
                     activeCallStartMs = 0L
+                    proximityDisabledForCall = false
                     requestAudioFocus()
                     startRingtone()
                 }
@@ -78,12 +126,15 @@ object SipManager {
                     if (activeCallRawNumber.isEmpty()) {
                         activeCallRawNumber = call.remoteAddress.username ?: ""
                     }
+                    proximityDisabledForCall = false
                     stopRingtone()
                     requestAudioFocus()
+                    startProximityMonitoring()
                 }
                 Call.State.Connected, Call.State.StreamsRunning -> {
                     stopRingtone()
                     requestAudioFocus()
+                    startProximityMonitoring()
                     if (activeCallStartMs == 0L) {
                         activeCallStartMs = System.currentTimeMillis()
                     }
@@ -91,6 +142,8 @@ object SipManager {
                 Call.State.End, Call.State.Released, Call.State.Error -> {
                     stopRingtone()
                     if (state == Call.State.Released || state == Call.State.Error) {
+                        stopProximityMonitoring()
+                        proximityDisabledForCall = false
                         abandonAudioFocus()
                         if (state == Call.State.Released) {
                             val durationSec = if (activeCallStartMs > 0L) {
@@ -148,7 +201,109 @@ object SipManager {
         core = c
 
         registerNetworkObserver(appCtx)
+        registerScreenOnReceiver(appCtx)
         evaluateNetworkAndRegister()
+    }
+
+    private fun registerScreenOnReceiver(context: Context) {
+        if (screenReceiverRegistered) return
+        try {
+            val filter = IntentFilter(Intent.ACTION_SCREEN_ON)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(screenOnReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                context.registerReceiver(screenOnReceiver, filter)
+            }
+            screenReceiverRegistered = true
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun isCallOngoing(): Boolean {
+        val state = core?.currentCall?.state ?: return false
+        return state != Call.State.Released &&
+            state != Call.State.End &&
+            state != Call.State.Error &&
+            state != Call.State.IncomingReceived
+    }
+
+    private fun startProximityMonitoring() {
+        if (proximityMonitoringActive || proximityDisabledForCall) return
+        val ctx = appContext ?: return
+        try {
+            if (sensorManager == null) {
+                sensorManager = ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+                proximitySensor = sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+            }
+            val sensor = proximitySensor ?: return
+            isProximityNear = false
+            sensorManager?.registerListener(
+                proximitySensorListener,
+                sensor,
+                SensorManager.SENSOR_DELAY_NORMAL
+            )
+            proximityMonitoringActive = true
+            applyProximityLockState()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun stopProximityMonitoring() {
+        try {
+            if (proximityMonitoringActive) {
+                sensorManager?.unregisterListener(proximitySensorListener)
+                proximityMonitoringActive = false
+            }
+            isProximityNear = false
+            releaseProximityWakeLockImmediately()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun disableProximityForCurrentCall() {
+        proximityDisabledForCall = true
+        stopProximityMonitoring()
+    }
+
+    private fun applyProximityLockState() {
+        val shouldTurnScreenOff = isCallOngoing() &&
+            !proximityDisabledForCall &&
+            isProximityNear &&
+            currentAudioOutputType() == AudioDevice.Type.Earpiece
+
+        if (shouldTurnScreenOff) {
+            acquireProximityWakeLock()
+        } else {
+            // Releases immediately (no WAIT_FOR_NO_PROXIMITY) so screen wakes instantly when hand-held or on speaker
+            releaseProximityWakeLockImmediately()
+        }
+    }
+
+    private fun acquireProximityWakeLock() {
+        try {
+            if (proximityLock == null) {
+                val pm = appContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+                if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
+                    proximityLock = pm.newWakeLock(
+                        PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
+                        "LandlineFi:EarProximity"
+                    )
+                }
+            }
+            if (proximityLock?.isHeld == false) {
+                proximityLock?.acquire(60 * 60 * 1000L)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseProximityWakeLockImmediately() {
+        try {
+            if (proximityLock?.isHeld == true) {
+                proximityLock?.release()
+            }
+        } catch (_: Exception) {
+        }
     }
 
     private fun registerNetworkObserver(context: Context) {
@@ -227,9 +382,7 @@ object SipManager {
     }
 
     fun onAppBackground() {
-        if (core?.currentCall == null) {
-            core?.enterBackground()
-        }
+        // Do NOT call core.enterBackground() so SIP stays registered and calls survive minimize/lock/close
     }
 
     fun addListener(listener: Listener) {
@@ -268,7 +421,6 @@ object SipManager {
     fun getPreset(context: Context): String = getPrefs(context).getString("preset", "BSNL FTTH (India)").orEmpty()
     fun setPreset(context: Context, preset: String) = getPrefs(context).edit().putString("preset", preset).apply()
 
-    // Default to Light glassy theme as requested
     fun getThemeMode(context: Context): String = getPrefs(context).getString("theme_mode", "light").orEmpty()
     fun setThemeMode(context: Context, mode: String) = getPrefs(context).edit().putString("theme_mode", mode).apply()
 
@@ -307,6 +459,7 @@ object SipManager {
             .apply()
 
         applySipAccount(user, pass, domain, proxy)
+        SipKeepAliveService.startOrSync(context)
     }
 
     private fun applySipAccount(user: String, pass: String, domain: String, proxy: String) {
@@ -335,13 +488,14 @@ object SipManager {
         c.defaultAccount = account
     }
 
-    fun unregister() {
+    fun unregister(context: Context? = null) {
         val c = core ?: return
         c.clearAccounts()
         c.clearAllAuthInfo()
         lastRegState = RegistrationState.Cleared
         lastRegMessage = "Offline"
         notifyRegistration(lastRegState, lastRegMessage)
+        context?.let { SipKeepAliveService.stop(it) }
     }
 
     fun placeCall(context: Context, rawNumber: String): String? {
@@ -356,6 +510,8 @@ object SipManager {
         activeCallRawNumber = formatted
         activeCallDirectionOutgoing = true
         activeCallStartMs = 0L
+        proximityDisabledForCall = false
+        SipKeepAliveService.startOrSync(context)
         c.inviteAddress(addr)
         return formatted
     }
@@ -420,6 +576,8 @@ object SipManager {
             val c = core ?: return
             c.currentCall?.outputAudioDevice = device
             c.outputAudioDevice = device
+            // Re-evaluate proximity immediately so switching to Speaker/Bluetooth wakes screen right away
+            applyProximityLockState()
         } catch (_: Exception) {
         }
     }

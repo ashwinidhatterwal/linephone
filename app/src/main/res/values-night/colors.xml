@@ -15,8 +15,13 @@
 
     <color name="glass_surface">#22FFFFFF</color>
     <color name="glass_surface_strong">#2EFFFFFF</color>
-    <color name="glass_key_fill">#1AFFFFFF</color>
-    <color name="glass_stroke">#33FFFFFF</color>
+    <color name="glass_key_fill">#1FFFFFFF</color>
+    <color name="glass_key_top">#30FFFFFF</color>
+    <color name="glass_key_bottom">#14FFFFFF</color>
+    <color name="glass_key_pressed">#40FFFFFF</color>
+    <color name="glass_key_shadow">#66000000</color>
+    <color name="glass_key_bevel">#44000000</color>
+    <color name="glass_stroke">#38FFFFFF</color>
     <color name="glass_stroke_subtle">#24FFFFFF</color>
     <color name="glass_ripple">#33FFFFFF</color>
     <color name="expanded_bg">#243B82F6</color>

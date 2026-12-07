@@ -153,7 +153,7 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
         }
 
         btnUnregister.setOnClickListener {
-            SipManager.unregister()
+            SipManager.unregister(this)
             Toast.makeText(this, "Disconnected", Toast.LENGTH_SHORT).show()
         }
 

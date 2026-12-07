@@ -131,7 +131,6 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         bottomNav = findViewById(R.id.bottomNav)
         callOverlay = findViewById(R.id.callOverlay)
 
-        // Clean edge-to-edge inset handling on wrapper containers
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.rootContainer)) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             topBarContainer.setPadding(0, bars.top, 0, 0)
@@ -210,6 +209,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
     override fun onStart() {
         super.onStart()
         SipManager.addListener(this)
+        SipKeepAliveService.startOrSync(this)
         updateRegistrationUi(SipManager.lastRegState, SipManager.lastRegMessage)
         updateDialState()
         refreshCallOverlay(SipManager.currentCall(), SipManager.currentCall()?.state)
@@ -262,7 +262,6 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
     }
 
     private fun setupDialTab() {
-        // Recents list (upper half of Dial tab)
         rvRecents = findViewById(R.id.rvRecents)
         recentsPermissionBox = findViewById(R.id.recentsPermissionBox)
         recentsEmptyText = findViewById(R.id.recentsEmptyText)
@@ -279,7 +278,6 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             requestMissingPermissions()
         }
 
-        // T9 suggestions list (replaces Recents automatically while typing digits)
         rvSuggestions = findViewById(R.id.rvSuggestions)
         suggestionsAdapter = SuggestionsAdapter { contact ->
             dialDisplay.text = contact.number
@@ -289,7 +287,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         rvSuggestions.adapter = suggestionsAdapter
         rvSuggestions.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
 
-        // Compact 3x4 Glassy Keypad (stretch columns evenly to avoid wasted space)
+        // Compact 3x4 3D Raised Glassy Keypad
         val grid = findViewById<GridLayout>(R.id.dialpadGrid)
         val keys = listOf(
             "1" to "", "2" to "ABC", "3" to "DEF",
@@ -298,16 +296,17 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             "*" to "", "0" to "+", "#" to ""
         )
 
-        val keyHeightPx = dpToPx(52)
+        val keyHeightPx = dpToPx(54)
         val keyMarginPx = dpToPx(4)
 
         keys.forEachIndexed { index, (digit, letters) ->
             val keyLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_glass_key)
+                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_glass_key_3d)
                 isClickable = true
                 isFocusable = true
+                setPadding(0, 0, 0, dpToPx(2))
             }
 
             val tvDigit = TextView(this).apply {
@@ -375,7 +374,6 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             grid.addView(keyLayout, params)
         }
 
-        // Bottom row: Hide Keypad · Call · Backspace
         findViewById<ImageButton>(R.id.btnHideKeypad).setOnClickListener {
             setKeypadVisible(false)
         }
@@ -403,7 +401,6 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             if (raw.isNotEmpty()) {
                 requestCall(raw, null)
             } else {
-                // Standard dialer polish: tapping Call when empty fills the last dialed number
                 val last = recentsAdapter.currentList.firstOrNull()?.number
                 if (!last.isNullOrBlank()) {
                     dialDisplay.text = last
@@ -938,6 +935,9 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             Manifest.permission.READ_CALL_LOG,
             Manifest.permission.WRITE_CALL_LOG
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             perms.add(Manifest.permission.BLUETOOTH_CONNECT)
         }
@@ -957,6 +957,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refreshRecents()
         refreshContacts()
+        SipKeepAliveService.startOrSync(this)
     }
 
     private fun dpToPx(dp: Int): Int =

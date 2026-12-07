@@ -51,7 +51,6 @@ class RecentsAdapter(
         holder.typeIcon.setImageResource(iconRes)
         holder.actionDrawer.visibility = if (isExpanded) View.VISIBLE else View.GONE
 
-        // Safe expand-before-call prevents accidental dials
         holder.rowHeader.setOnClickListener {
             val prevId = expandedId
             expandedId = if (isExpanded) null else item.id

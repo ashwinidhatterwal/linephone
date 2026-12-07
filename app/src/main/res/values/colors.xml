@@ -9,19 +9,24 @@
     <color name="status_pending">#D97706</color>
     <color name="status_err">#DC2626</color>
 
-    <!-- Soft airy light canvas so glassy translucent surfaces pop -->
-    <color name="bg_grad_start">#EBF3FE</color>
-    <color name="bg_grad_mid">#F4F8FD</color>
-    <color name="bg_grad_end">#E6F4F3</color>
+    <!-- Soft airy frosted canvas so translucent 3D glass buttons stand out -->
+    <color name="bg_grad_start">#DDEBFB</color>
+    <color name="bg_grad_mid">#EEF5FC</color>
+    <color name="bg_grad_end">#D8F0EE</color>
 
     <!-- Glassy translucent surfaces -->
-    <color name="glass_surface">#C8FFFFFF</color>
-    <color name="glass_surface_strong">#E0FFFFFF</color>
-    <color name="glass_key_fill">#ADFFFFFF</color>
+    <color name="glass_surface">#A6FFFFFF</color>
+    <color name="glass_surface_strong">#CCFFFFFF</color>
+    <color name="glass_key_fill">#B8FFFFFF</color>
+    <color name="glass_key_top">#F0FFFFFF</color>
+    <color name="glass_key_bottom">#B0D8E8F8</color>
+    <color name="glass_key_pressed">#99C5DCF5</color>
+    <color name="glass_key_shadow">#2E0F172A</color>
+    <color name="glass_key_bevel">#8094A3B8</color>
     <color name="glass_stroke">#E6FFFFFF</color>
     <color name="glass_stroke_subtle">#240F172A</color>
     <color name="glass_ripple">#220F62FE</color>
-    <color name="expanded_bg">#D9EBF5FF</color>
+    <color name="expanded_bg">#C8E6F2FF</color>
 
     <color name="avatar_bg">#D8E9FF</color>
     <color name="avatar_text">#0F4C81</color>

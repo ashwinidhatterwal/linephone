@@ -12,7 +12,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Compact Flat Glass Header (No heavy blue bar) -->
+        <!-- Compact Flat Glass Header -->
         <LinearLayout
             android:id="@+id/topBarContainer"
             android:layout_width="match_parent"
@@ -36,7 +36,6 @@
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
-                <!-- Compact Glass SIP Status Pill (Tappable -> Settings) -->
                 <LinearLayout
                     android:id="@+id/statusPill"
                     android:layout_width="wrap_content"
@@ -69,7 +68,6 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Search Shortcut -->
                 <ImageButton
                     android:id="@+id/btnTopSearch"
                     android:layout_width="38dp"
@@ -81,7 +79,6 @@
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_search" />
 
-                <!-- Settings Gear -->
                 <ImageButton
                     android:id="@+id/btnTopSettings"
                     android:layout_width="38dp"
@@ -100,7 +97,7 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- TAB 1: DIAL (Combined Recents / T9 Matches + Collapsible Glassy Keypad) -->
+            <!-- TAB 1: DIAL -->
             <FrameLayout
                 android:id="@+id/tabDial"
                 android:layout_width="match_parent"
@@ -111,7 +108,6 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical">
 
-                    <!-- Upper List Area: Recent Calls (default) or T9 Contact Matches (when typing) -->
                     <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
@@ -181,7 +177,6 @@
                         android:paddingTop="8dp"
                         android:paddingBottom="10dp">
 
-                        <!-- Number Display Strip (Auto-hides when empty to save vertical space!) -->
                         <LinearLayout
                             android:id="@+id/dialNumberStrip"
                             android:layout_width="match_parent"
@@ -216,7 +211,7 @@
                                 android:visibility="gone" />
                         </LinearLayout>
 
-                        <!-- Compact 3x4 Glassy Keypad Grid -->
+                        <!-- Compact 3x4 3D Raised Glassy Keypad Grid -->
                         <GridLayout
                             android:id="@+id/dialpadGrid"
                             android:layout_width="match_parent"
@@ -224,10 +219,10 @@
                             android:columnCount="3"
                             android:rowCount="4" />
 
-                        <!-- Bottom Action Row (Matches Reference: Hide Keypad · Green Call · Backspace) -->
+                        <!-- Bottom Action Row -->
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="60dp"
+                            android:layout_height="62dp"
                             android:layout_marginTop="6dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
@@ -287,7 +282,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Floating Show-Keypad Button (Visible only when keypad is collapsed) -->
                 <ImageButton
                     android:id="@+id/btnShowKeypadFab"
                     android:layout_width="56dp"
@@ -373,7 +367,7 @@
                     android:paddingBottom="8dp" />
             </LinearLayout>
 
-            <!-- TAB 3: FAVORITES & SPEED DIAL -->
+            <!-- TAB 3: FAVORITES -->
             <LinearLayout
                 android:id="@+id/tabFavorites"
                 android:layout_width="match_parent"
@@ -403,7 +397,6 @@
                     android:paddingTop="4dp"
                     android:paddingBottom="8dp" />
 
-                <!-- Compact Speed Dial Summary Footer -->
                 <LinearLayout
                     android:id="@+id/speedDialCard"
                     android:layout_width="match_parent"
@@ -434,7 +427,7 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Compact Glassy Bottom Navigation Bar -->
+        <!-- Fixed Bottom Navigation Bar (wrap_content + explicit padding = zero icon/text overlap) -->
         <LinearLayout
             android:id="@+id/bottomNavContainer"
             android:layout_width="match_parent"
@@ -450,18 +443,21 @@
             <com.google.android.material.bottomnavigation.BottomNavigationView
                 android:id="@+id/bottomNav"
                 android:layout_width="match_parent"
-                android:layout_height="60dp"
+                android:layout_height="wrap_content"
                 android:background="@android:color/transparent"
                 app:elevation="0dp"
                 app:itemActiveIndicatorStyle="@style/GlassNavIndicator"
+                app:itemIconSize="22dp"
                 app:itemIconTint="@color/nav_item_tint"
+                app:itemPaddingBottom="8dp"
+                app:itemPaddingTop="8dp"
                 app:itemTextColor="@color/nav_item_tint"
                 app:labelVisibilityMode="labeled"
                 app:menu="@menu/menu_bottom_nav" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Full-Screen Calling / Incoming Call Screen (Glassy Dark Slate, keepScreenOn=true) -->
+    <!-- Full-Screen Calling / Incoming Call Screen -->
     <LinearLayout
         android:id="@+id/callOverlay"
         android:layout_width="match_parent"
@@ -470,7 +466,6 @@
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_horizontal"
-        android:keepScreenOn="true"
         android:orientation="vertical"
         android:visibility="gone">
 

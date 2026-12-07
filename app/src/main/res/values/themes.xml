@@ -10,7 +10,7 @@
 
     <style name="GlassNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/nav_indicator</item>
-        <item name="android:height">28dp</item>
+        <item name="android:height">26dp</item>
         <item name="android:width">54dp</item>
     </style>
 </resources>
