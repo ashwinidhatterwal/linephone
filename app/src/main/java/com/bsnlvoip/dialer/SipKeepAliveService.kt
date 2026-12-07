@@ -16,13 +16,6 @@ import androidx.core.content.ContextCompat
 import org.linphone.core.Call
 import org.linphone.core.RegistrationState
 
-/**
- * Crash-proof Foreground Service (phoneCall):
- * - Keeps SIP registered even after the app is minimized or swiped away from recents
- * - Keeps active calls alive across minimize and screen lock
- * - Uses standard NotificationCompat (no Android 14+ CallStyle crash) promoted via startForeground()
- *   so active & incoming calls always show a clean notification with Answer/Decline/End Call buttons.
- */
 class SipKeepAliveService : Service(), SipManager.Listener {
 
     override fun onCreate() {
@@ -51,7 +44,6 @@ class SipKeepAliveService : Service(), SipManager.Listener {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Keep SIP alive in the background even when user swipes the app away
         super.onTaskRemoved(rootIntent)
     }
 
@@ -136,6 +128,7 @@ class SipKeepAliveService : Service(), SipManager.Listener {
             .setSmallIcon(R.drawable.ic_call)
             .setContentTitle(displayName)
             .setOngoing(true)
+            .setSilent(true) // Never mix notification sound with our phone ringtone!
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -159,7 +152,6 @@ class SipKeepAliveService : Service(), SipManager.Listener {
             val hangupPi = serviceActionPi(ACTION_HANGUP, 23)
             builder
                 .setContentText(stateLabel)
-                .setSilent(true)
                 .setUsesChronometer(state == Call.State.Connected || state == Call.State.StreamsRunning)
                 .addAction(R.drawable.ic_call_end, "End Call", hangupPi)
         }
@@ -206,8 +198,10 @@ class SipKeepAliveService : Service(), SipManager.Listener {
         ).apply {
             description = "Keeps LandlineFi connected to SIP in the background"
             setShowBadge(false)
+            setSound(null, null)
         }
 
+        // Silent call channel so Android's notification chime NEVER mixes with the phone ringtone
         val callChannel = NotificationChannel(
             CHANNEL_CALL,
             "Active & Incoming Calls",
@@ -215,6 +209,8 @@ class SipKeepAliveService : Service(), SipManager.Listener {
         ).apply {
             description = "Shows call controls while on a call or receiving an incoming call"
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(null, null)
+            enableVibration(false)
         }
 
         nm.createNotificationChannel(idleChannel)
@@ -223,7 +219,7 @@ class SipKeepAliveService : Service(), SipManager.Listener {
 
     companion object {
         private const val CHANNEL_IDLE = "landlinefi_sip_idle"
-        private const val CHANNEL_CALL = "landlinefi_active_call"
+        private const val CHANNEL_CALL = "landlinefi_active_call_v2"
         private const val NOTIF_ID = 2001
 
         const val ACTION_ANSWER = "com.bsnlvoip.dialer.ACTION_ANSWER"

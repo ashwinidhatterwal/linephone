@@ -64,7 +64,7 @@
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:layout_marginStart="4dp"
-            android:alpha="0.65"
+            android:alpha="0.6"
             android:contentDescription="Expand"
             android:src="@drawable/ic_chevron_right" />
     </LinearLayout>

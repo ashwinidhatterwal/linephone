@@ -31,11 +31,11 @@ import org.linphone.core.Factory
 import org.linphone.core.RegistrationState
 
 /**
- * SIP engine wrapper with:
- * - Smart ear-only proximity screen-off: turns screen off ONLY when close to ear on Earpiece,
- *   wakes immediately when hand-held or on Speaker/Bluetooth, and permanently disables screen-off
- *   for the rest of the call if the user presses the Power button to wake the screen.
- * - Background SIP persistence across minimize, screen lock, and app close.
+ * SIP engine wrapper:
+ * 1. Proximity sensor activates ONLY after the call is picked up (Connected / StreamsRunning).
+ * 2. Pressing Volume or Power button during IncomingReceived immediately silences the ringtone.
+ * 3. Linphone's built-in ringtone is disabled (core.ring = null, isNativeRingingEnabled = false)
+ *    so only the phone's default ringtone plays cleanly with zero mixed tones.
  */
 object SipManager {
 
@@ -53,7 +53,6 @@ object SipManager {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = mutableSetOf<Listener>()
 
-    // Smart Proximity & Power-Button Override State
     private var proximityLock: PowerManager.WakeLock? = null
     private var sensorManager: SensorManager? = null
     private var proximitySensor: Sensor? = null
@@ -84,11 +83,16 @@ object SipManager {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
 
-    private val screenOnReceiver = object : BroadcastReceiver() {
+    private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_SCREEN_ON && isCallOngoing()) {
-                // User pressed the Power button to wake the screen during a call:
-                // permanently disable proximity screen-off for the remainder of this call.
+            val action = intent?.action ?: return
+            if (isIncomingRinging()) {
+                // Pressing Power button while ringing immediately silences the ringtone
+                if (action == Intent.ACTION_SCREEN_OFF || action == Intent.ACTION_SCREEN_ON) {
+                    silenceRingtone()
+                }
+            } else if (action == Intent.ACTION_SCREEN_ON && isCallAnswered()) {
+                // Pressing Power button to wake screen during an answered call permanently disables proximity screen-off
                 disableProximityForCurrentCall()
             }
         }
@@ -118,22 +122,25 @@ object SipManager {
                     activeCallRawNumber = call.remoteAddress.username ?: ""
                     activeCallStartMs = 0L
                     proximityDisabledForCall = false
+                    stopProximityMonitoring()
                     requestAudioFocus()
                     startRingtone()
                 }
-                Call.State.OutgoingInit, Call.State.OutgoingProgress -> {
+                Call.State.OutgoingInit, Call.State.OutgoingProgress, Call.State.OutgoingRinging -> {
                     activeCallDirectionOutgoing = true
                     if (activeCallRawNumber.isEmpty()) {
                         activeCallRawNumber = call.remoteAddress.username ?: ""
                     }
                     proximityDisabledForCall = false
                     stopRingtone()
+                    // Do NOT start proximity sensor until the call is actually picked up
+                    stopProximityMonitoring()
                     requestAudioFocus()
-                    startProximityMonitoring()
                 }
                 Call.State.Connected, Call.State.StreamsRunning -> {
                     stopRingtone()
                     requestAudioFocus()
+                    // Proximity sensor activates ONLY after the call is picked up
                     startProximityMonitoring()
                     if (activeCallStartMs == 0L) {
                         activeCallStartMs = System.currentTimeMillis()
@@ -196,35 +203,45 @@ object SipManager {
         val c = factory.createCore(null, null, appCtx)
         c.isIpv6Enabled = false
         c.isAutoIterateEnabled = true
+        // Disable Linphone's built-in ringtone so it NEVER mixes with our phone ringtone
+        c.ring = null
+        c.isNativeRingingEnabled = false
         c.addListener(coreListener)
         c.start()
         core = c
 
         registerNetworkObserver(appCtx)
-        registerScreenOnReceiver(appCtx)
+        registerScreenReceiver(appCtx)
         evaluateNetworkAndRegister()
     }
 
-    private fun registerScreenOnReceiver(context: Context) {
+    private fun registerScreenReceiver(context: Context) {
         if (screenReceiverRegistered) return
         try {
-            val filter = IntentFilter(Intent.ACTION_SCREEN_ON)
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(screenOnReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                context.registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
             } else {
-                context.registerReceiver(screenOnReceiver, filter)
+                context.registerReceiver(screenReceiver, filter)
             }
             screenReceiverRegistered = true
         } catch (_: Exception) {
         }
     }
 
-    private fun isCallOngoing(): Boolean {
+    fun isIncomingRinging(): Boolean =
+        core?.currentCall?.state == Call.State.IncomingReceived
+
+    private fun isCallAnswered(): Boolean {
         val state = core?.currentCall?.state ?: return false
-        return state != Call.State.Released &&
-            state != Call.State.End &&
-            state != Call.State.Error &&
-            state != Call.State.IncomingReceived
+        return state == Call.State.Connected ||
+            state == Call.State.StreamsRunning ||
+            state == Call.State.Paused ||
+            state == Call.State.Pausing ||
+            state == Call.State.Resuming
     }
 
     private fun startProximityMonitoring() {
@@ -266,7 +283,7 @@ object SipManager {
     }
 
     private fun applyProximityLockState() {
-        val shouldTurnScreenOff = isCallOngoing() &&
+        val shouldTurnScreenOff = isCallAnswered() &&
             !proximityDisabledForCall &&
             isProximityNear &&
             currentAudioOutputType() == AudioDevice.Type.Earpiece
@@ -274,7 +291,6 @@ object SipManager {
         if (shouldTurnScreenOff) {
             acquireProximityWakeLock()
         } else {
-            // Releases immediately (no WAIT_FOR_NO_PROXIMITY) so screen wakes instantly when hand-held or on speaker
             releaseProximityWakeLockImmediately()
         }
     }
@@ -304,6 +320,10 @@ object SipManager {
             }
         } catch (_: Exception) {
         }
+    }
+
+    fun silenceRingtone() {
+        stopRingtone()
     }
 
     private fun registerNetworkObserver(context: Context) {
@@ -382,7 +402,7 @@ object SipManager {
     }
 
     fun onAppBackground() {
-        // Do NOT call core.enterBackground() so SIP stays registered and calls survive minimize/lock/close
+        // Keep SIP connected across minimize/lock/close
     }
 
     fun addListener(listener: Listener) {
@@ -576,7 +596,6 @@ object SipManager {
             val c = core ?: return
             c.currentCall?.outputAudioDevice = device
             c.outputAudioDevice = device
-            // Re-evaluate proximity immediately so switching to Speaker/Bluetooth wakes screen right away
             applyProximityLockState()
         } catch (_: Exception) {
         }
@@ -630,8 +649,12 @@ object SipManager {
             stopRingtone()
             val ctx = appContext ?: return
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ringtone = RingtoneManager.getRingtone(ctx, uri)
-            ringtone?.play()
+            ringtone = RingtoneManager.getRingtone(ctx, uri)?.apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    isLooping = true
+                }
+                play()
+            }
         } catch (_: Exception) {
         }
     }

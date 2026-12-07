@@ -6,8 +6,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -20,10 +22,12 @@ import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.View
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -38,7 +42,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import org.linphone.core.AudioDevice
 import org.linphone.core.Call
@@ -47,10 +50,18 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity(), SipManager.Listener {
 
-    private lateinit var bottomNav: BottomNavigationView
+    private var activeTab = 0 // 0=Dial, 1=Contacts, 2=Favorites
+
     private lateinit var tvHeaderTitle: TextView
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
+
+    private lateinit var navIconDial: ImageView
+    private lateinit var navLabelDial: TextView
+    private lateinit var navIconContacts: ImageView
+    private lateinit var navLabelContacts: TextView
+    private lateinit var navIconFavorites: ImageView
+    private lateinit var navLabelFavorites: TextView
 
     private lateinit var tabDial: View
     private lateinit var tabContacts: View
@@ -128,9 +139,9 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
         val topBarContainer = findViewById<View>(R.id.topBarContainer)
         val bottomNavContainer = findViewById<View>(R.id.bottomNavContainer)
-        bottomNav = findViewById(R.id.bottomNav)
         callOverlay = findViewById(R.id.callOverlay)
 
+        // Single clean inset application so bottom bar sits flush above the gesture bar
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.rootContainer)) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             topBarContainer.setPadding(0, bars.top, 0, 0)
@@ -143,6 +154,13 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         statusDot = findViewById(R.id.statusDot)
         statusText = findViewById(R.id.statusText)
 
+        navIconDial = findViewById(R.id.navIconDial)
+        navLabelDial = findViewById(R.id.navLabelDial)
+        navIconContacts = findViewById(R.id.navIconContacts)
+        navLabelContacts = findViewById(R.id.navLabelContacts)
+        navIconFavorites = findViewById(R.id.navIconFavorites)
+        navLabelFavorites = findViewById(R.id.navLabelFavorites)
+
         findViewById<View>(R.id.statusPill).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -150,7 +168,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<View>(R.id.btnTopSearch).setOnClickListener {
-            bottomNav.selectedItemId = R.id.nav_contacts
+            selectTab(1)
             searchContacts.requestFocus()
         }
 
@@ -169,15 +187,74 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         setupContactsTab()
         setupFavoritesTab()
         setupCallOverlay()
-        setupBottomNav()
+        setupBottomBar()
         setupBackHandler()
 
+        selectTab(0)
         requestMissingPermissions()
+    }
+
+    // Pressing Volume Up / Down / Mute immediately silences an incoming call ringtone
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && SipManager.isIncomingRinging()) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_VOLUME_DOWN,
+                KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                    SipManager.silenceRingtone()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun updateStatusBarIcons(darkOverlayVisible: Boolean) {
         val lightIcons = darkOverlayVisible || isNightMode
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !lightIcons
+    }
+
+    private fun setupBottomBar() {
+        findViewById<View>(R.id.navBtnDial).setOnClickListener { selectTab(0) }
+        findViewById<View>(R.id.navBtnContacts).setOnClickListener { selectTab(1) }
+        findViewById<View>(R.id.navBtnFavorites).setOnClickListener { selectTab(2) }
+    }
+
+    private fun selectTab(index: Int) {
+        activeTab = index
+        tabDial.visibility = if (index == 0) View.VISIBLE else View.GONE
+        tabContacts.visibility = if (index == 1) View.VISIBLE else View.GONE
+        tabFavorites.visibility = if (index == 2) View.VISIBLE else View.GONE
+
+        val activeColor = ContextCompat.getColor(this, R.color.nav_active)
+        val inactiveColor = ContextCompat.getColor(this, R.color.nav_inactive)
+
+        fun styleTab(icon: ImageView, label: TextView, selected: Boolean) {
+            val c = if (selected) activeColor else inactiveColor
+            icon.imageTintList = ColorStateList.valueOf(c)
+            label.setTextColor(c)
+            label.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        }
+
+        styleTab(navIconDial, navLabelDial, index == 0)
+        styleTab(navIconContacts, navLabelContacts, index == 1)
+        styleTab(navIconFavorites, navLabelFavorites, index == 2)
+
+        when (index) {
+            0 -> {
+                tvHeaderTitle.text = "Dial"
+                refreshRecents()
+            }
+            1 -> {
+                tvHeaderTitle.text = "Contacts"
+                refreshContacts()
+            }
+            2 -> {
+                tvHeaderTitle.text = "Favorites"
+                refreshFavoritesList()
+                refreshSpeedDialSummary()
+            }
+        }
     }
 
     private fun setupBackHandler() {
@@ -191,8 +268,8 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
                     }
                     return
                 }
-                if (bottomNav.selectedItemId != R.id.nav_dial) {
-                    bottomNav.selectedItemId = R.id.nav_dial
+                if (activeTab != 0) {
+                    selectTab(0)
                     return
                 }
                 if (dialDisplay.text.isNotEmpty()) {
@@ -233,34 +310,6 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         super.onDestroy()
     }
 
-    private fun setupBottomNav() {
-        bottomNav.setOnItemSelectedListener { item ->
-            tabDial.visibility = View.GONE
-            tabContacts.visibility = View.GONE
-            tabFavorites.visibility = View.GONE
-
-            when (item.itemId) {
-                R.id.nav_dial -> {
-                    tvHeaderTitle.text = "Dial"
-                    tabDial.visibility = View.VISIBLE
-                    refreshRecents()
-                }
-                R.id.nav_contacts -> {
-                    tvHeaderTitle.text = "Contacts"
-                    tabContacts.visibility = View.VISIBLE
-                    refreshContacts()
-                }
-                R.id.nav_favorites -> {
-                    tvHeaderTitle.text = "Favorites"
-                    tabFavorites.visibility = View.VISIBLE
-                    refreshFavoritesList()
-                    refreshSpeedDialSummary()
-                }
-            }
-            true
-        }
-    }
-
     private fun setupDialTab() {
         rvRecents = findViewById(R.id.rvRecents)
         recentsPermissionBox = findViewById(R.id.recentsPermissionBox)
@@ -287,7 +336,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         rvSuggestions.adapter = suggestionsAdapter
         rvSuggestions.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
 
-        // Compact 3x4 3D Raised Glassy Keypad
+        // Authentic iPhone Circular Frosted Keypad
         val grid = findViewById<GridLayout>(R.id.dialpadGrid)
         val keys = listOf(
             "1" to "", "2" to "ABC", "3" to "DEF",
@@ -296,22 +345,22 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
             "*" to "", "0" to "+", "#" to ""
         )
 
-        val keyHeightPx = dpToPx(54)
-        val keyMarginPx = dpToPx(4)
+        val keySizePx = dpToPx(64)
+        val keyMarginH = dpToPx(12)
+        val keyMarginV = dpToPx(5)
 
-        keys.forEachIndexed { index, (digit, letters) ->
+        keys.forEach { (digit, letters) ->
             val keyLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_glass_key_3d)
+                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_ios_key)
                 isClickable = true
                 isFocusable = true
-                setPadding(0, 0, 0, dpToPx(2))
             }
 
             val tvDigit = TextView(this).apply {
                 text = digit
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
                 setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
                 gravity = Gravity.CENTER
                 includeFontPadding = false
@@ -323,6 +372,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
                     text = letters
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
                     setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                    letterSpacing = 0.1f
                     gravity = Gravity.CENTER
                     includeFontPadding = false
                 }
@@ -361,15 +411,10 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
                 }
             }
 
-            val row = index / 3
-            val col = index % 3
-            val params = GridLayout.LayoutParams(
-                GridLayout.spec(row, 1),
-                GridLayout.spec(col, 1f)
-            ).apply {
-                width = 0
-                height = keyHeightPx
-                setMargins(keyMarginPx, keyMarginPx, keyMarginPx, keyMarginPx)
+            val params = GridLayout.LayoutParams().apply {
+                width = keySizePx
+                height = keySizePx
+                setMargins(keyMarginH, keyMarginV, keyMarginH, keyMarginV)
             }
             grid.addView(keyLayout, params)
         }
@@ -467,7 +512,7 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
     private fun loadNumberIntoKeypad(number: String) {
         dialDisplay.text = number
-        bottomNav.selectedItemId = R.id.nav_dial
+        selectTab(0)
         setKeypadVisible(true)
         updateDialState()
     }
@@ -665,17 +710,13 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         btnCallMute.setOnClickListener {
             val muted = SipManager.toggleMute()
             btnCallMute.setImageResource(if (muted) R.drawable.ic_mic_off else R.drawable.ic_mic)
-            btnCallMute.setBackgroundResource(
-                if (muted) R.drawable.bg_call_control_active else R.drawable.bg_call_control
-            )
+            styleCallControl(btnCallMute, muted)
             txtMuteLabel.text = if (muted) "Unmute" else "Mute"
         }
 
         btnCallHold.setOnClickListener {
             val held = SipManager.toggleHold()
-            btnCallHold.setBackgroundResource(
-                if (held) R.drawable.bg_call_control_active else R.drawable.bg_call_control
-            )
+            styleCallControl(btnCallHold, held)
             txtHoldLabel.text = if (held) "Resume" else "Hold"
         }
 
@@ -684,12 +725,15 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         findViewById<ImageButton>(R.id.btnCallHangup).setOnClickListener { SipManager.hangUpAll() }
     }
 
+    private fun styleCallControl(btn: ImageButton, active: Boolean) {
+        btn.setBackgroundResource(if (active) R.drawable.bg_call_control_active else R.drawable.bg_call_control)
+        btn.imageTintList = ColorStateList.valueOf(if (active) Color.BLACK else Color.WHITE)
+    }
+
     private fun toggleDtmfPanel(show: Boolean) {
         dtmfGrid.visibility = if (show) View.VISIBLE else View.GONE
         callCallerAvatar.visibility = if (show) View.GONE else View.VISIBLE
-        btnCallDtmf.setBackgroundResource(
-            if (show) R.drawable.bg_call_control_active else R.drawable.bg_call_control
-        )
+        styleCallControl(btnCallDtmf, show)
     }
 
     private fun handleAudioRouteButton() {
@@ -732,17 +776,17 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
         when (SipManager.currentAudioOutputType()) {
             AudioDevice.Type.Speaker -> {
                 btnCallAudio.setImageResource(R.drawable.ic_speaker)
-                btnCallAudio.setBackgroundResource(R.drawable.bg_call_control_active)
+                styleCallControl(btnCallAudio, true)
                 txtAudioLabel.text = "Speaker"
             }
             AudioDevice.Type.Bluetooth -> {
                 btnCallAudio.setImageResource(R.drawable.ic_bluetooth)
-                btnCallAudio.setBackgroundResource(R.drawable.bg_call_control_active)
+                styleCallControl(btnCallAudio, true)
                 txtAudioLabel.text = "Bluetooth"
             }
             else -> {
                 btnCallAudio.setImageResource(R.drawable.ic_speaker)
-                btnCallAudio.setBackgroundResource(R.drawable.bg_call_control)
+                styleCallControl(btnCallAudio, false)
                 txtAudioLabel.text = "Speaker"
             }
         }
@@ -750,13 +794,13 @@ class MainActivity : AppCompatActivity(), SipManager.Listener {
 
     private fun resetCallControlButtons() {
         btnCallMute.setImageResource(R.drawable.ic_mic)
-        btnCallMute.setBackgroundResource(R.drawable.bg_call_control)
+        styleCallControl(btnCallMute, false)
         txtMuteLabel.text = "Mute"
-        btnCallHold.setBackgroundResource(R.drawable.bg_call_control)
+        styleCallControl(btnCallHold, false)
         txtHoldLabel.text = "Hold"
-        btnCallDtmf.setBackgroundResource(R.drawable.bg_call_control)
+        styleCallControl(btnCallDtmf, false)
         btnCallAudio.setImageResource(R.drawable.ic_speaker)
-        btnCallAudio.setBackgroundResource(R.drawable.bg_call_control)
+        styleCallControl(btnCallAudio, false)
         txtAudioLabel.text = "Speaker"
         dtmfPreviewText.text = ""
         dtmfPreviewText.visibility = View.GONE

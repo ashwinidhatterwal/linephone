@@ -4,7 +4,7 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_app_canvas">
+    android:background="@color/ios_bg">
 
     <LinearLayout
         android:id="@+id/mainShell"
@@ -12,16 +12,17 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Compact Flat Glass Header -->
+        <!-- Clean iOS Header -->
         <LinearLayout
             android:id="@+id/topBarContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@color/ios_bg"
             android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="48dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="16dp">
@@ -33,15 +34,15 @@
                     android:layout_weight="1"
                     android:text="Dial"
                     android:textColor="@color/text_primary"
-                    android:textSize="24sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:id="@+id/statusPill"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
+                    android:layout_height="30dp"
                     android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_glass_pill"
+                    android:background="@drawable/bg_ios_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -70,22 +71,22 @@
 
                 <ImageButton
                     android:id="@+id/btnTopSearch"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_glass_icon_btn"
+                    android:background="@drawable/bg_ios_icon_btn"
                     android:contentDescription="Search"
-                    android:padding="8dp"
+                    android:padding="7dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_search" />
 
                 <ImageButton
                     android:id="@+id/btnTopSettings"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_glass_icon_btn"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_ios_icon_btn"
                     android:contentDescription="Settings"
-                    android:padding="8dp"
+                    android:padding="7dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_settings" />
             </LinearLayout>
@@ -118,14 +119,14 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:clipToPadding="false"
-                            android:paddingBottom="6dp" />
+                            android:paddingBottom="4dp" />
 
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/rvSuggestions"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:clipToPadding="false"
-                            android:paddingBottom="6dp"
+                            android:paddingBottom="4dp"
                             android:visibility="gone" />
 
                         <LinearLayout
@@ -165,17 +166,17 @@
                             android:visibility="gone" />
                     </FrameLayout>
 
-                    <!-- Compact Collapsible Frosted Glass Keypad Sheet -->
+                    <!-- Clean iOS Frosted Keypad Sheet -->
                     <LinearLayout
                         android:id="@+id/keypadSheet"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_glass_panel"
-                        android:elevation="6dp"
+                        android:background="@drawable/bg_ios_sheet"
+                        android:gravity="center_horizontal"
                         android:orientation="vertical"
-                        android:paddingHorizontal="14dp"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="10dp">
+                        android:paddingHorizontal="20dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="8dp">
 
                         <LinearLayout
                             android:id="@+id/dialNumberStrip"
@@ -183,13 +184,13 @@
                             android:layout_height="wrap_content"
                             android:gravity="center"
                             android:orientation="vertical"
-                            android:paddingBottom="4dp"
+                            android:paddingBottom="6dp"
                             android:visibility="gone">
 
                             <TextView
                                 android:id="@+id/dialDisplay"
                                 android:layout_width="match_parent"
-                                android:layout_height="38dp"
+                                android:layout_height="36dp"
                                 android:gravity="center"
                                 android:maxLines="1"
                                 android:textColor="@color/text_primary"
@@ -205,25 +206,26 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text=""
-                                android:textColor="@color/accent_teal"
+                                android:textColor="@color/primary"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
                                 android:visibility="gone" />
                         </LinearLayout>
 
-                        <!-- Compact 3x4 3D Raised Glassy Keypad Grid -->
+                        <!-- Authentic iPhone 3x4 Circular Frosted Keypad -->
                         <GridLayout
                             android:id="@+id/dialpadGrid"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
                             android:columnCount="3"
                             android:rowCount="4" />
 
-                        <!-- Bottom Action Row -->
+                        <!-- Bottom Action Row (Hide Keypad · iOS Green Call · Backspace) -->
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="62dp"
-                            android:layout_marginTop="6dp"
+                            android:layout_height="64dp"
+                            android:layout_marginTop="4dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -234,12 +236,12 @@
 
                                 <ImageButton
                                     android:id="@+id/btnHideKeypad"
-                                    android:layout_width="46dp"
-                                    android:layout_height="46dp"
+                                    android:layout_width="44dp"
+                                    android:layout_height="44dp"
                                     android:layout_gravity="center"
-                                    android:background="@drawable/bg_glass_icon_btn"
+                                    android:background="@drawable/bg_ios_icon_btn"
                                     android:contentDescription="Hide Keypad"
-                                    android:padding="11dp"
+                                    android:padding="10dp"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/ic_dialpad" />
                             </FrameLayout>
@@ -251,13 +253,12 @@
 
                                 <ImageButton
                                     android:id="@+id/btnDialCall"
-                                    android:layout_width="58dp"
-                                    android:layout_height="58dp"
+                                    android:layout_width="60dp"
+                                    android:layout_height="60dp"
                                     android:layout_gravity="center"
-                                    android:background="@drawable/bg_glass_call_btn"
+                                    android:background="@drawable/bg_ios_call_btn"
                                     android:contentDescription="Call"
-                                    android:elevation="4dp"
-                                    android:padding="15dp"
+                                    android:padding="16dp"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/ic_call" />
                             </FrameLayout>
@@ -269,12 +270,12 @@
 
                                 <ImageButton
                                     android:id="@+id/btnBackspace"
-                                    android:layout_width="46dp"
-                                    android:layout_height="46dp"
+                                    android:layout_width="44dp"
+                                    android:layout_height="44dp"
                                     android:layout_gravity="center"
-                                    android:background="@drawable/bg_glass_icon_btn"
+                                    android:background="@drawable/bg_ios_icon_btn"
                                     android:contentDescription="Backspace"
-                                    android:padding="11dp"
+                                    android:padding="10dp"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/ic_backspace" />
                             </FrameLayout>
@@ -288,9 +289,9 @@
                     android:layout_height="56dp"
                     android:layout_gravity="bottom|end"
                     android:layout_margin="16dp"
-                    android:background="@drawable/bg_glass_call_btn"
+                    android:background="@drawable/bg_ios_call_btn"
                     android:contentDescription="Show Keypad"
-                    android:elevation="6dp"
+                    android:elevation="4dp"
                     android:padding="15dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_dialpad"
@@ -309,18 +310,18 @@
                 <EditText
                     android:id="@+id/searchContacts"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="38dp"
                     android:layout_marginHorizontal="14dp"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="8dp"
                     android:background="@drawable/bg_search_box"
-                    android:hint="Search contacts or numbers..."
+                    android:hint="Search"
                     android:inputType="text"
                     android:maxLines="1"
-                    android:paddingHorizontal="16dp"
+                    android:paddingHorizontal="14dp"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
 
                 <LinearLayout
                     android:id="@+id/contactsPermissionBox"
@@ -393,7 +394,7 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:clipToPadding="false"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="14dp"
                     android:paddingTop="4dp"
                     android:paddingBottom="8dp" />
 
@@ -401,9 +402,9 @@
                     android:id="@+id/speedDialCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginHorizontal="14dp"
                     android:layout_marginBottom="10dp"
-                    android:background="@drawable/bg_glass_card"
+                    android:background="@drawable/bg_ios_card"
                     android:orientation="vertical"
                     android:padding="12dp">
 
@@ -411,7 +412,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="SPEED DIAL (LONG-PRESS 2–9 ON KEYPAD)"
-                        android:textColor="@color/accent_teal"
+                        android:textColor="@color/primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -427,33 +428,111 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Fixed Bottom Navigation Bar (wrap_content + explicit padding = zero icon/text overlap) -->
+        <!-- Compact iOS-Style Custom Tab Bar (50dp height, tight 2dp icon-label gap, sits right above gesture bar) -->
         <LinearLayout
             android:id="@+id/bottomNavContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/glass_surface_strong"
+            android:background="@color/ios_glass_bar"
             android:orientation="vertical">
 
             <View
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/divider" />
+                android:layout_height="0.6dp"
+                android:background="@color/ios_hairline" />
 
-            <com.google.android.material.bottomnavigation.BottomNavigationView
-                android:id="@+id/bottomNav"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@android:color/transparent"
-                app:elevation="0dp"
-                app:itemActiveIndicatorStyle="@style/GlassNavIndicator"
-                app:itemIconSize="22dp"
-                app:itemIconTint="@color/nav_item_tint"
-                app:itemPaddingBottom="8dp"
-                app:itemPaddingTop="8dp"
-                app:itemTextColor="@color/nav_item_tint"
-                app:labelVisibilityMode="labeled"
-                app:menu="@menu/menu_bottom_nav" />
+                android:layout_height="50dp"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/navBtnDial"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/navIconDial"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="Dial"
+                        android:src="@drawable/ic_call_nav" />
+
+                    <TextView
+                        android:id="@+id/navLabelDial"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:includeFontPadding="false"
+                        android:text="Dial"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/navBtnContacts"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/navIconContacts"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="Contacts"
+                        android:src="@drawable/ic_contacts" />
+
+                    <TextView
+                        android:id="@+id/navLabelContacts"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:includeFontPadding="false"
+                        android:text="Contacts"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/navBtnFavorites"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/navIconFavorites"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="Favorites"
+                        android:src="@drawable/ic_star_nav" />
+
+                    <TextView
+                        android:id="@+id/navLabelFavorites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:includeFontPadding="false"
+                        android:text="Favorites"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
@@ -691,7 +770,7 @@
                     android:id="@+id/btnCallAnswer"
                     android:layout_width="70dp"
                     android:layout_height="70dp"
-                    android:background="@drawable/bg_glass_call_btn"
+                    android:background="@drawable/bg_ios_call_btn"
                     android:contentDescription="Answer"
                     android:elevation="6dp"
                     android:padding="17dp"

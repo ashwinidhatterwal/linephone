@@ -1,44 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#0F62FE</color>
-    <color name="accent_teal">#0D9488</color>
-    <color name="call_green">#16A34A</color>
-    <color name="call_green_glass">#E616A34A</color>
-    <color name="call_red">#DC2626</color>
-    <color name="status_ok">#16A34A</color>
-    <color name="status_pending">#D97706</color>
-    <color name="status_err">#DC2626</color>
+    <color name="primary">#007AFF</color>
+    <color name="accent_teal">#007AFF</color>
+    <color name="call_green">#34C759</color>
+    <color name="call_red">#FF3B30</color>
+    <color name="status_ok">#34C759</color>
+    <color name="status_pending">#FF9500</color>
+    <color name="status_err">#FF3B30</color>
 
-    <!-- Soft airy frosted canvas so translucent 3D glass buttons stand out -->
-    <color name="bg_grad_start">#DDEBFB</color>
-    <color name="bg_grad_mid">#EEF5FC</color>
-    <color name="bg_grad_end">#D8F0EE</color>
+    <!-- Crisp iOS Light Canvas -->
+    <color name="ios_bg">#F2F2F7</color>
+    <color name="ios_surface">#F5FFFFFF</color>
+    <color name="ios_glass_sheet">#EBFFFFFF</color>
+    <color name="ios_glass_bar">#F2F9F9FB</color>
+    <color name="ios_key_fill">#E5E5EA</color>
+    <color name="ios_key_pressed">#C7C7CC</color>
+    <color name="ios_pill_fill">#E9E9EE</color>
+    <color name="ios_hairline">#1A000000</color>
+    <color name="expanded_bg">#EEF4FF</color>
 
-    <!-- Glassy translucent surfaces -->
-    <color name="glass_surface">#A6FFFFFF</color>
-    <color name="glass_surface_strong">#CCFFFFFF</color>
-    <color name="glass_key_fill">#B8FFFFFF</color>
-    <color name="glass_key_top">#F0FFFFFF</color>
-    <color name="glass_key_bottom">#B0D8E8F8</color>
-    <color name="glass_key_pressed">#99C5DCF5</color>
-    <color name="glass_key_shadow">#2E0F172A</color>
-    <color name="glass_key_bevel">#8094A3B8</color>
-    <color name="glass_stroke">#E6FFFFFF</color>
-    <color name="glass_stroke_subtle">#240F172A</color>
-    <color name="glass_ripple">#220F62FE</color>
-    <color name="expanded_bg">#C8E6F2FF</color>
-
-    <color name="avatar_bg">#D8E9FF</color>
-    <color name="avatar_text">#0F4C81</color>
-    <color name="text_primary">#0F172A</color>
-    <color name="text_secondary">#64748B</color>
-    <color name="divider">#1A0F172A</color>
-    <color name="nav_active">#16A34A</color>
-    <color name="nav_inactive">#64748B</color>
-    <color name="nav_indicator">#2216A34A</color>
+    <color name="avatar_bg">#E5E5EA</color>
+    <color name="avatar_text">#3C3C43</color>
+    <color name="text_primary">#000000</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="divider">#18000000</color>
+    <color name="nav_active">#007AFF</color>
+    <color name="nav_inactive">#8E8E93</color>
 
     <!-- Call Screen -->
-    <color name="call_control_bg">#28FFFFFF</color>
-    <color name="call_control_active">#0F62FE</color>
+    <color name="call_control_bg">#29FFFFFF</color>
+    <color name="call_control_active">#FFFFFF</color>
     <color name="white">#FFFFFF</color>
 </resources>

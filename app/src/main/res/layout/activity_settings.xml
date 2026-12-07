@@ -4,14 +4,14 @@
     android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_app_canvas"
+    android:background="@color/ios_bg"
     android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/settingsTopBarContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/glass_surface_strong"
+        android:background="@color/ios_glass_bar"
         android:orientation="vertical">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -25,8 +25,8 @@
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/divider" />
+            android:layout_height="0.6dp"
+            android:background="@color/ios_hairline" />
     </LinearLayout>
 
     <ScrollView
@@ -45,7 +45,7 @@
                 android:id="@+id/settingsStatusText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_glass_card"
+                android:background="@drawable/bg_ios_card"
                 android:padding="12dp"
                 android:text="Status: Checking..."
                 android:textColor="@color/text_primary"
@@ -56,7 +56,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_glass_card"
+                android:background="@drawable/bg_ios_card"
                 android:orientation="vertical"
                 android:padding="14dp">
 
@@ -64,7 +64,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="SIP ACCOUNT"
-                    android:textColor="@color/accent_teal"
+                    android:textColor="@color/primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -172,7 +172,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_glass_card"
+                android:background="@drawable/bg_ios_card"
                 android:orientation="vertical"
                 android:padding="14dp">
 
@@ -180,7 +180,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="WI-FI &amp; DIALER"
-                    android:textColor="@color/accent_teal"
+                    android:textColor="@color/primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -263,7 +263,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
-                        android:text="Light (Glassy)" />
+                        android:text="Light (iOS)" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
         </LinearLayout>

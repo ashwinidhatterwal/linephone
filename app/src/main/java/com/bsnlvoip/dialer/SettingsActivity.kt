@@ -31,7 +31,7 @@ class SettingsActivity : AppCompatActivity(), SipManager.Listener {
     private lateinit var dropdownTheme: AutoCompleteTextView
 
     private val presets = listOf("BSNL FTTH (India)", "Custom SIP")
-    private val themeLabels = listOf("Light (Glassy)", "Dark", "System Default")
+    private val themeLabels = listOf("Light (iOS)", "Dark", "System Default")
     private val themeKeys = listOf("light", "dark", "system")
 
     override fun onCreate(savedInstanceState: Bundle?) {

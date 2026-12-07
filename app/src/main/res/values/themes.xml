@@ -3,14 +3,6 @@
     <style name="Theme.LandlineFi" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondaryContainer">@color/nav_indicator</item>
-        <item name="colorOnSecondaryContainer">@color/nav_active</item>
-        <item name="android:windowBackground">@color/bg_grad_mid</item>
-    </style>
-
-    <style name="GlassNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/nav_indicator</item>
-        <item name="android:height">26dp</item>
-        <item name="android:width">54dp</item>
+        <item name="android:windowBackground">@color/ios_bg</item>
     </style>
 </resources>
